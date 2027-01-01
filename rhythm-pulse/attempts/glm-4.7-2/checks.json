@@ -1,0 +1,43 @@
+PASS 00 page loads with hooks, no console errors, no external URL
+PASS 01 initial: ready, normal 128 BPM, t=-2, hp 100, offset 0, 38 notes, score 0
+PASS 02 gate: exact-time press -> perfect, score 300, combo 1
+PASS 03 +0 ms -> perfect
+PASS 04 +40 ms -> great (inside 60)
+PASS 05 -100 ms -> good (inside 110)
+PASS 06 +120 ms: the note is already a miss (hp -8) and the late press is a ghost
+PASS 06b +115 ms with no tick in between -> ghost, hp untouched
+PASS 07 boundary: 25 ms perfect, 30.5 ms great
+PASS 08 -40 ms -> great
+PASS 09 score: perfect 300 (great 200 / good 100 by table)
+PASS 09b score: great 200
+PASS 10 offset +50 ms: pressing at +50 is perfect, delta 0
+PASS 11 offset -30 ms: pressing at -30 is perfect
+PASS 12 offset snaps to 5 ms (12.3 -> 10) and clamps to ±150 ms
+PASS 13 offset +150 ms: pressing at 0 is now outside (ghost)
+PASS 14 nearest unjudged note in the lane wins (not the earlier passed one)
+PASS 15 lane already down -> rejected (already-down), release then press works
+PASS 16 release without press -> rejected (not-down); bad lane -> bad-lane
+PASS 17 simultaneous notes in two lanes are both judged
+PASS 18 8 perfect taps: combo 8, score 2400, mult still 1.0
+PASS 19 combo 12 after both holds: mult 1.1, score 2400 + 300 + 3x330
+PASS 20 13th note scores 330 (300 x 1.1)
+PASS 21 unpressed notes past the window -> miss, combo 0, mult 1.0, hp = 50 + 13 heals - 8 x 7 misses = 7
+PASS 22 hold: head perfect (+300, combo +1), held to the end, release at end -> tail perfect (+300, combo +1)
+PASS 23 hold: release halfway -> break, combo 0, hp -5 relative to the instant before, no tail score
+PASS 24 hold: held past the end without release -> auto-tail perfect, lane freed
+PASS 25 hold never pressed -> head miss AND tail miss, counts.miss +1 per hold (double hold at b4: +2), hp -8 per hold
+PASS 26 hold: release 100 ms before the end -> tail good (not break)
+PASS 27 hold: break at hp 3 -> hp 0 -> status over
+PASS 28 hold: offset +50 ms shifts the tail too (release at end+50 -> perfect)
+FAIL 29 13 misses at 8 each -> hp 0 -> over; nothing after is judged  {"perfect": 0, "great": 0, "good": 0, "miss": 58, "break": 0, "ghost": 0}
+PASS 30 perfect heals +1 (97 -> 98); capped at 100
+PASS 31 every note hit: after the last tail + 2 s -> clear, score kept, 0 miss
+PASS 32 pause freezes time; resume continues
+PASS 33 restart -> ready, same chart, score 0, t -2
+PASS 34 chart select: hard 150 BPM, first note at t=0 still perfect
+PASS 35 determinism: same script -> identical state
+PASS 36 real input: Enter starts; D at t=0 -> perfect
+PASS 37 real keys [ / ] change offset by -5 / +5 ms
+PASS 38 pixels: judgement line is light, 4 receptors tinted red / amber / green / blue, title overlay present
+PASS 39 pixels: HP bar green at launch, score text drawn
+41/42 checkpoints passed -> reward 0.976
