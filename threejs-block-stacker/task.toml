@@ -1,0 +1,27 @@
+version = "1.0"
+
+[task]
+name = "eastbridge/threejs-block-stacker"
+
+[metadata]
+author_name = "unknown"
+author_email = "admin@aipayminder.com"
+difficulty = "easy"
+category = "web-3d"
+tags = ["three.js", "browser", "spatial", "runtime-state-interface", "playwright"]
+
+[agent]
+timeout_sec = 600.0
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+timeout_sec = 120.0
+network_mode = "no-network"
+
+[environment]
+build_timeout_sec = 600.0
+cpus = 1
+memory_mb = 2048
+storage_mb = 4096
+network_mode = "no-network"
