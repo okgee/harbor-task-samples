@@ -1,0 +1,27 @@
+version = "1.0"
+
+[task]
+name = "clawhunt/lantern-maze"
+
+[metadata]
+author_name = "Zhengshou Zhou"
+author_email = "admin@aipayminder.com"
+difficulty = "hard"
+category = "browser-game"
+tags = ["canvas-2d", "browser-game", "maze-generation", "seeded-prng", "recursive-backtracker", "bfs-placement", "grid-movement", "fixed-step-simulation", "inventory-consumption", "energy-budget", "line-of-sight", "bfs-hint", "runtime-state-interface", "playwright"]
+
+[agent]
+timeout_sec = 1800.0
+network_mode = "no-network"
+
+[verifier]
+environment_mode = "separate"
+timeout_sec = 300.0
+network_mode = "no-network"
+
+[environment]
+build_timeout_sec = 600.0
+cpus = 1
+memory_mb = 2048
+storage_mb = 4096
+network_mode = "no-network"
