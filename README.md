@@ -37,7 +37,7 @@ Two pure-Python tasks in the SWE-bench shape: a small authored library, a public
 
 Reproduce any row locally with `python tests/local_harness.py` from the task folder (Python ≥ 3.10, pytest 8.x). The hidden module is included so the split is auditable: on the shipped code exactly the fail-to-pass cases fail and exactly the regression nets pass.
 
-`attempts/README.md` in each folder is the model try-out log template (3 models × 3 attempts); it is filled at delivery time.
+`attempts/README.md` in each folder is the filled model try-out log (glm-5.4 / glm-5.3 / glm-4.7 × 3 attempts; each row is one `_core.py` produced under a two-turn locate-then-edit protocol and scored by the harness rules). Both one-line bug-fix tasks saturate across models (18/18 = 1.0 — the form rewards finding the line); their discrimination evidence is the four harness scenarios above.
 
 ## License
 
