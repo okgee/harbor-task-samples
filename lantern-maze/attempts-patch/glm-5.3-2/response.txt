@@ -1,0 +1,177 @@
+```js
+// >>> carve
+function carve(w, h, seed) {
+  var gw = 2 * w + 1, gh = 2 * h + 1, grid = [], y, x;
+  for (y = 0; y < gh; y++) {
+    grid.push([]);
+    for (x = 0; x < gw; x++) grid[y].push(x % 2 === 1 && y % 2 === 1 ? FLOOR : WALL);
+  }
+  var rng = lcg(seed);
+  var rnd = function (n) { return (rng() >>> 15) % n; };
+  var visited = {};
+  var stack = [[0, 0]];
+  visited[0 * w + 0] = true;
+  while (stack.length) {
+    var c = stack[stack.length - 1], cand = [], i;
+    for (i = 0; i < 4; i++) {
+      var nx = c[0] + DIRS[i][0], ny = c[1] + DIRS[i][1];
+      if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+      if (visited[ny * w + nx]) continue;
+      cand.push(i);
+    }
+    if (!cand.length) { stack.pop(); continue; }
+    var di = cand[rnd(cand.length)];
+    var tx = c[0] + DIRS[di][0], ty = c[1] + DIRS[di][1];
+    grid[2 * c[1] + 1 + DIRS[di][1]][2 * c[0] + 1 + DIRS[di][0]] = FLOOR;
+    visited[ty * w + tx] = true;
+    stack.push([tx, ty]);
+  }
+  return grid;
+}
+// <<< carve
+
+// >>> probe
+function probe(g, x, y) {
+  var c = cellAt(g, x, y);
+  if (c === WALL) return { ok: false, why: 'wall' };
+  if (c === CRACK) return g.hammers > 0 ? { ok: true, breaks: true } : { ok: false, why: 'cracked' };
+  if (isDoor(c)) return g.keys[c.toLowerCase()] ? { ok: true, opens: c } : { ok: false, why: 'locked' };
+  return { ok: true };
+}
+// <<< probe
+
+// >>> move
+function move(g, dir) {
+  var rej = function (why) {
+    g.rejected++;
+    g.last = { ok: false, why: why };
+    logEvent(g, 'reject', { why: why });
+    return g.last;
+  };
+  if (g.status !== 'playing' || g.paused) return rej('not-playing');
+  if (g.move) return rej('moving');
+  var d = dirIndex(dir);
+  if (d < 0) return rej('bad-dir');
+  var tx = g.x + DIRS[d][0], ty = g.y + DIRS[d][1];
+  var p = probe(g, tx, ty);
+  if (!p.ok) return rej(p.why);
+  var breaks = false, opens = null;
+  if (p.breaks) {
+    breaks = true;
+    g.hammers--;
+    g.broken++;
+    g.lantern = Math.max(LANTERN_MIN, g.lantern - LANTERN_PER_BREAK);
+    g.grid[ty][tx] = FLOOR;
+    logEvent(g, 'break', { x: tx, y: ty });
+  } else if (p.opens) {
+    opens = p.opens;
+    g.keys[opens.toLowerCase()] = false;
+    g.opened++;
+    g.grid[ty][tx] = FLOOR;
+    logEvent(g, 'open', { door: opens, x: tx, y: ty });
+  }
+  g.move = { dx: DIRS[d][0], dy: DIRS[d][1], tx: tx, ty: ty, t: 0, dir: d };
+  g.last = { ok: true, breaks: breaks, opens: opens };
+  logEvent(g, 'move', { dir: d, tx: tx, ty: ty, breaks: breaks, opens: opens });
+  return g.last;
+}
+// <<< move
+
+// >>> land
+function land(g) {
+  var tx = g.move.tx, ty = g.move.ty;
+  g.x = tx; g.y = ty; g.fromX = tx; g.fromY = ty;
+  g.steps++;
+  g.move = null;
+  var c = g.grid[ty][tx];
+  if (isKey(c)) {
+    if (g.keys[c]) { logEvent(g, 'skip-key', { k: c, x: tx, y: ty }); }
+    else { g.keys[c] = true; g.picks++; g.grid[ty][tx] = FLOOR; logEvent(g, 'pick', { t: 'key', k: c, x: tx, y: ty }); }
+  } else if (c === 'h') {
+    g.hammers++; g.picks++; g.grid[ty][tx] = FLOOR;
+    logEvent(g, 'pick', { t: 'hammer', k: 'h', x: tx, y: ty });
+  }
+  if (g.grid[ty][tx] === EXIT) { g.status = 'won'; logEvent(g, 'win', { x: tx, y: ty }); }
+}
+// <<< land
+
+// >>> step
+function step(g, dt) {
+  if (g.status !== 'playing' || g.paused) return false;
+  var n = Math.max(1, Math.round(dt / STEP)), i;
+  for (i = 0; i < n; i++) {
+    g.tick++;
+    if (!g.move) continue;
+    g.move.t++;
+    g.walkTicks++;
+    if (g.walkTicks % DRAIN_EVERY === 0) g.energy--;
+    if (g.energy <= 0) {
+      g.status = 'lost';
+      g.move = null;
+      logEvent(g, 'lose', { x: g.x, y: g.y });
+      return n;
+    }
+    if (g.move && g.move.t >= MOVE_TICKS) land(g);
+  }
+  return n;
+}
+// <<< step
+
+// >>> visible
+function visible(g) {
+  var fx = g.x, fy = g.y;
+  if (g.move) { fx = g.x + g.move.dx * (g.move.t / MOVE_TICKS); fy = g.y + g.move.dy * (g.move.t / MOVE_TICKS); }
+  var cx = Math.round(fx), cy = Math.round(fy), r = g.lantern;
+  var gw = g.grid[0].length, gh = g.grid.length;
+  var out = [[g.x, g.y]];
+  for (var y = cy - r; y <= cy + r; y++) {
+    for (var x = cx - r; x <= cx + r; x++) {
+      if (x < 0 || y < 0 || y >= gh || x >= gw) continue;
+      if (x === g.x && y === g.y) continue;
+      var ok = g.grid[y][x] === WALL ? losWall(g, fx, fy, x, y) : los(g, fx, fy, x, y);
+      if (ok) out.push([x, y]);
+    }
+  }
+  return out;
+}
+// <<< visible
+
+// >>> hint
+function hint(g) {
+  if (g.status !== 'playing' || g.paused) return null;
+  var gw = g.grid[0].length, gh = g.grid.length, startK = g.y * gw + g.x;
+  function flood(stopExit) {
+    var dist = {}, first = {}, q = [startK], head = 0;
+    dist[startK] = 0;
+    while (head < q.length) {
+      var k = q[head++], x = k % gw, y = (k - x) / gw, d = dist[k];
+      for (var i = 0; i < 4; i++) {
+        var nx = x + DIRS[i][0], ny = y + DIRS[i][1], nk = ny * gw + nx;
+        if (nx < 0 || ny < 0 || nx >= gw || ny >= gh || dist[nk] !== undefined) continue;
+        if (!probe(g, nx, ny).ok) continue;
+        dist[nk] = d + 1;
+        first[nk] = d === 0 ? i : first[k];
+        q.push(nk);
+        if (stopExit && g.grid[ny][nx] === EXIT) return { dist: dist, first: first, hit: nk };
+      }
+    }
+    return { dist: dist, first: first, hit: null };
+  }
+  var r = flood(true);
+  if (r.hit !== null) return { dir: r.first[r.hit], len: r.dist[r.hit], target: 'exit' };
+  var r2 = flood(false);
+  var order = ['a', 'b', 'c', 'd', 'h'], best = null, t, y, x;
+  for (t = 0; t < order.length; t++) {
+    var ch = order[t];
+    for (y = 0; y < gh; y++) for (x = 0; x < gw; x++) {
+      if (g.grid[y][x] !== ch) continue;
+      if (ch >= 'a' && ch <= 'd' && g.keys[ch]) continue;
+      var k = y * gw + x;
+      if (r2.dist[k] === undefined) continue;
+      if (!best || r2.dist[k] < best.len) best = { dir: r2.first[k], len: r2.dist[k], target: ch };
+    }
+  }
+  return best;
+}
+// <<< hint
+```
