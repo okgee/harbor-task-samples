@@ -202,7 +202,11 @@ def main():
             fresh(page); page.screenshot(path=str(out_dir / "shot_ready.png")); im = Image.open(out_dir / "shot_ready.png").convert("RGB")
             cb = page.evaluate("() => { const c = document.getElementById('game').getBoundingClientRect(); return [c.left, c.top, c.width, c.height]; }")
             def px(fx, fy): return im.getpixel((int(cb[0] + cb[2] * fx), int(cb[1] + cb[3] * fy)))
-            bg, centre, line, r0, r1, r2, r3 = px(5 / V_W, 300 / V_H), px(0.5, 0.5), px(0.5, V_HIT_Y / V_H), px((40 + 50) / V_W, (V_HIT_Y - 20) / V_H), px((140 + 50) / V_W, (V_HIT_Y - 20) / V_H), px((240 + 50) / V_W, (V_HIT_Y - 20) / V_H), px((340 + 50) / V_W, (V_HIT_Y - 20) / V_H)
+            def px_max(fx, fy, r=2):   # brightest pixel in a (2r+1) square: survives the int() rounding of the scaled bounding box
+                x0, y0 = int(cb[0] + cb[2] * fx), int(cb[1] + cb[3] * fy)
+                return max((im.getpixel((x0 + dx, y0 + dy)) for dx in range(-r, r + 1) for dy in range(-r, r + 1)), key=lambda p: sum(p))
+            # the hit line (4 px, y 558..562, x 40..440) is sampled between the lane-1 and lane-2 receptors (x 230..250 has no receptor fill on top)
+            bg, centre, line, r0, r1, r2, r3 = px(5 / V_W, 100 / V_H), px(0.5, 0.5), px_max(245 / V_W, V_HIT_Y / V_H), px((40 + 50) / V_W, (V_HIT_Y - 20) / V_H), px((140 + 50) / V_W, (V_HIT_Y - 20) / V_H), px((240 + 50) / V_W, (V_HIT_Y - 20) / V_H), px((340 + 50) / V_W, (V_HIT_Y - 20) / V_H)
             receptors = [r0, r1, r2, r3]
             check("38 pixels: judgement line is light, 4 receptors tinted red / amber / green / blue, title overlay present", line[0] > 180 and receptors[0][0] - receptors[0][2] > 12 and receptors[1][0] - receptors[1][2] > 12 and receptors[2][1] - receptors[2][0] > 12 and receptors[3][2] - receptors[3][0] > 12 and centre != bg, {"line": line, "receptors": receptors, "centre": centre, "bg": bg})
             fresh(page); page.keyboard.press("Enter"); page.keyboard.down("d"); page.wait_for_timeout(150); page.keyboard.up("d"); page.wait_for_timeout(50); page.screenshot(path=str(out_dir / "shot_play.png")); im = Image.open(out_dir / "shot_play.png").convert("RGB")
