@@ -1,0 +1,24 @@
+PASS 01 place gun on grass ok, gold -50  {'ok': True, 'tower': 1}
+PASS 02 reject on-path / occupied / out-of-grid  ({'ok': False, 'reason': 'on-path'}, {'ok': False, 'reason': 'occupied'}, {'ok': False, 'reason': 'out-of-grid'})
+PASS 03 gold unchanged after rejects
+PASS 04 upgrade L1->L2 costs 35, dmg x1.6  ({'ok': True, 'lvl': 2, 'cost': 35}, {'id': 1, 'type': 'gun', 'r': 1, 'c': 1, 'lvl': 2, 'dmg': 9.6, 'range': 2.8, 'kills
+PASS 05 upgrade L2->L3 costs 70, dmg x2.56  {'ok': True, 'lvl': 3, 'cost': 70}
+PASS 06 L3 is max  {'ok': False, 'reason': 'max-level'}
+PASS 07 sell refunds 60% of invested (220-50-35-70+93=158)  ({'ok': True, 'refund': 93}, 158)
+PASS 08 four tower types placeable with brief cost/dmg/range  {'gun': (6, 2.6), 'cannon': (22, 2.2), 'frost': (2, 2.4), 'tesla': (10, 2.8)}
+PASS 08b no-gold refusal (tesla 120 with 60 gold)  {'ok': False, 'reason': 'no-gold'}
+PASS 09 start_wave -> phase spawning, wave 1  ({'ok': True, 'wave': 1}, 'spawning')
+PASS 10 cannot start a second wave mid-spawn  {'ok': False, 'reason': 'spawning'}
+FAIL 11 wave-1 spawn cadence: 3 runners by t=1.7 (alive+killed+leaked)  (2, 0, 0)
+PASS 12 wave 1 cleared by cannon+frost, 0 leaks, phase build  ('build', 20, 44.0)
+PASS 13 clear bonus: gold after wave == gold before wave + 20 + bounties of 6 runners (6x6=36)  (116, 60)
+PASS 15 determinism: identical 25 s run twice
+PASS 16 speed x2 doubles simulated time  (10, 5)
+PASS 17 pause freezes the clock  (5, 5)
+PASS 18 ?wave=12 starts in build with wave 11 credit (+660 gold)  ('build', 880, 11)
+PASS 19 30 leaks on wave 12 with no towers -> lost, lives 0  ('lost', 0, 117.0)
+PASS 20 full defence holds wave 12 -> won  ('won', 20, 180.0, 8, 0)
+PASS 21 pixels: entry green / exit red / path sand / grass green  ((46, 125, 50), (198, 40, 40), (212, 179, 122), (223, 232, 208))
+PASS 22 real mouse click builds the selected tower on (7,7)
+
+21/22 checkpoints passed  reward 0.955  -> C:\Users\84353\AppData\Local\Temp\tmpgkmvtntc\logs

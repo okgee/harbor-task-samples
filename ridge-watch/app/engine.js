@@ -1,0 +1,317 @@
+/* Ridge Watch — a fixed-path tower defense on a 16x10 grid (reference implementation).
+ *
+ * World model: one serpentine lane of PATH cells. Enemies carry a float `dist` = distance travelled
+ * along the lane (in tiles). Towers occupy non-path cells. Everything is stepped at a fixed STEP so the
+ * same input script always produces the same state.
+ *
+ * Exposed as window.RidgeEngine so main.js can drive it. Do not edit main.js. */
+(function (root) {
+  'use strict';
+  var COLS = 16, ROWS = 10, TILE = 48, STEP = 1 / 30, END_STEP = 1 / 30;
+  var PAD = 12;
+
+  // ---- lane: serpentine, enters at (0,0), exits at (9,15). Every cell in this list is a path cell. ----
+  var PATH_CELLS = (function () {
+    var cells = [], r = 0;
+    for (var band = 0; band < 5; band++) {
+      var row = band * 2;                       // bands at rows 0,2,4,6,8
+      if (band % 2 === 0) { for (var c = 0; c < COLS; c++) cells.push([row, c]); }
+      else { for (var c2 = COLS - 1; c2 >= 0; c2--) cells.push([row, c2]); }
+      if (band < 4) cells.push([row + 1, band % 2 === 0 ? COLS - 1 : 0]);   // the single-cell drop to the next band
+    }
+    return cells;
+  })();
+
+  var PATH_SET = {}; PATH_CELLS.forEach(function (p, i) { PATH_SET[p[0] + ',' + p[1]] = i; });
+
+  // ---- tower types: cost, range (tiles), rate (shots/s), damage, special ----
+  var TOWERS = {
+    gun:    { name: 'Gun',     cost: 50,  range: 2.6, rate: 2.0, dmg: 6,  color: '#4f7bde', special: null },
+    cannon: { name: 'Cannon',  cost: 90,  range: 2.2, rate: 0.6, dmg: 22, color: '#e5484d', special: 'splash', splash: 1.0 },
+    frost:  { name: 'Frost',   cost: 70,  range: 2.4, rate: 1.0, dmg: 2,  color: '#7cc243', special: 'slow', slow: 0.5, slowFor: 2.0 },
+    tesla:  { name: 'Tesla',   cost: 120, range: 2.8, rate: 0.8, dmg: 10, color: '#9a5bd6', special: 'chain', chain: 3 }
+  };
+  var TOWER_ORDER = ['gun', 'cannon', 'frost', 'tesla'];
+
+  // ---- enemies: hp, speed (tiles/s), bounty, armour (flat damage reduction per hit) ----
+  var ENEMIES = {
+    runner:  { name: 'Runner',  hp: 30,  speed: 1.6, bounty: 6,  armour: 0,  color: '#f5c542', r: 0.30 },
+    brute:   { name: 'Brute',   hp: 120, speed: 0.8, bounty: 14, armour: 2,  color: '#b85a23', r: 0.38 },
+    swift:   { name: 'Swift',   hp: 22,  speed: 2.4, bounty: 7,  armour: 0,  color: '#f2915a', r: 0.26 },
+    tank:    { name: 'Tank',    hp: 400, speed: 0.5, bounty: 40, armour: 4,  color: '#6b7a8f', r: 0.44 },
+    swarm:   { name: 'Swarm',   hp: 12,  speed: 1.9, bounty: 2,  armour: 0,  color: '#a52a2a', r: 0.20 }
+  };
+
+  // ---- 12-wave table: each row = list of [kind, count, gap(s)] groups, spawned in order, groups 1.2 s apart ----
+  var WAVES = [
+    { groups: [['runner', 6, 0.8]] },
+    { groups: [['runner', 8, 0.7], ['swift', 3, 0.6]] },
+    { groups: [['brute', 4, 1.0], ['runner', 6, 0.6]] },
+    { groups: [['swift', 10, 0.4], ['brute', 3, 1.0]] },
+    { groups: [['swarm', 16, 0.25], ['runner', 8, 0.6]] },
+    { groups: [['tank', 2, 2.0], ['runner', 10, 0.5]] },
+    { groups: [['brute', 8, 0.8], ['swift', 10, 0.4]] },
+    { groups: [['tank', 3, 1.8], ['swarm', 20, 0.2]] },
+    { groups: [['brute', 10, 0.7], ['tank', 3, 1.6]] },
+    { groups: [['swift', 18, 0.3], ['runner', 12, 0.45]] },
+    { groups: [['tank', 5, 1.4], ['brute', 10, 0.6]] },
+    { groups: [['tank', 6, 1.2], ['brute', 12, 0.5], ['swift', 12, 0.35]] }
+  ];
+  var BONUS_PER_WAVE = 20;       // gold paid when a wave is cleared
+
+  // ---- upgrade: level 1..3; each upgrade multiplies dmg x1.6 and adds +0.2 range; cost = 70% of base x level ----
+  var UPGRADE = { dmgMul: [1, 1.6, 2.56], rangeAdd: [0, 0.2, 0.4], cost: function (base, lvl) { return Math.round(base * 0.7 * lvl); } };
+  var SELL_RATE = 0.6;
+
+  var START_GOLD = 220, START_LIVES = 20;
+
+  // ---- deterministic PRNG (mulberry32) ----
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function createGame(opts) {
+    opts = opts || {};
+    var seed = opts.seed === undefined ? 20260102 : opts.seed;
+    var startWave = opts.wave || 1;
+    var rng = mulberry32(seed);
+    var g = {
+      seed: seed, rng: rng, time: 0, tick: 0,
+      gold: START_GOLD, lives: START_LIVES, score: 0,
+      wave: 0,                          // 0 = pre-wave (building phase); 1..12 once started
+      wavePhase: 'build',               // build | spawning | clearing | won | lost
+      spawnQueue: [], spawnTimer: 0, groupTimer: 0, pendingGroups: [],
+      enemies: [], towers: [], projectiles: [], effects: [],
+      speed: 1, paused: false,
+      log: []
+    };
+    function logEvent(kind, data) { var row = Object.assign({ t: Math.round(g.time * 1000) / 1000 }, data || {}); row.kind = kind; g.log.push(row); if (g.log.length > 500) g.log.shift(); }
+    g.logEvent = logEvent;
+    if (startWave > 1) { g.wave = startWave - 1; g.wavePhase = 'build'; g.gold += (startWave - 1) * 60; }
+    return g;
+  }
+
+  // ---- geometry ----
+  function pathLength() { return PATH_CELLS.length; }          // in tiles; one cell = 1.0
+  function distToCell(d) {
+    // position at distance d (tiles) along the lane -> fractional {x, y} in tile units
+    var i = Math.floor(d), f = d - i;
+    var a = PATH_CELLS[Math.min(i, PATH_CELLS.length - 1)], b = PATH_CELLS[Math.min(i + 1, PATH_CELLS.length - 1)];
+    return { x: a[1] + (b[1] - a[1]) * f, y: a[0] + (b[0] - a[0]) * f };
+  }
+  function towerCenter(t) { return { x: t.c + 0.5, y: t.r + 0.5 }; }
+  function dist2(ax, ay, bx, by) { var dx = ax - bx, dy = ay - by; return dx * dx + dy * dy; }
+
+  function isPath(r, c) { return (r + ',' + c) in PATH_SET; }
+  function towerAt(g, r, c) { for (var i = 0; i < g.towers.length; i++) { var t = g.towers[i]; if (t.r === r && t.c === c) return t; } return null; }
+
+  function canPlace(g, r, c, type) {
+    if (!(type in TOWERS)) return { ok: false, reason: 'unknown-tower' };
+    if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return { ok: false, reason: 'out-of-grid' };
+    if (isPath(r, c)) return { ok: false, reason: 'on-path' };
+    if (towerAt(g, r, c)) return { ok: false, reason: 'occupied' };
+    if (g.gold < TOWERS[type].cost) return { ok: false, reason: 'no-gold' };
+    return { ok: true };
+  }
+
+  function placeTower(g, r, c, type) {
+    var chk = canPlace(g, r, c, type);
+    if (!chk.ok) return chk;
+    g.gold -= TOWERS[type].cost;
+    var t = { id: g.towers.length + 1, type: type, r: r, c: c, lvl: 1, cooldown: 0, invested: TOWERS[type].cost, spent: 0, kills: 0 };
+    g.towers.push(t);
+    g.logEvent('place', { tower: t.id, type: type, r: r, c: c });
+    return { ok: true, tower: t.id };
+  }
+
+  function towerStats(t) {
+    var b = TOWERS[t.type];
+    return { dmg: b.dmg * UPGRADE.dmgMul[t.lvl - 1], range: Math.round((b.range + UPGRADE.rangeAdd[t.lvl - 1]) * 100) / 100, rate: b.rate };
+  }
+  function upgradeCost(t) { return UPGRADE.cost(TOWERS[t.type].cost, t.lvl); }
+
+  function upgradeTower(g, r, c) {
+    var t = towerAt(g, r, c); if (!t) return { ok: false, reason: 'no-tower' };
+    if (t.lvl >= 3) return { ok: false, reason: 'max-level' };
+    var cost = upgradeCost(t); if (g.gold < cost) return { ok: false, reason: 'no-gold' };
+    g.gold -= cost; t.lvl += 1; t.invested += cost;
+    g.logEvent('upgrade', { tower: t.id, lvl: t.lvl });
+    return { ok: true, lvl: t.lvl, cost: cost };
+  }
+  function sellTower(g, r, c) {
+    var t = towerAt(g, r, c); if (!t) return { ok: false, reason: 'no-tower' };
+    var refund = Math.floor(t.invested * SELL_RATE);
+    g.gold += refund; g.towers.splice(g.towers.indexOf(t), 1);
+    g.logEvent('sell', { tower: t.id, refund: refund });
+    return { ok: true, refund: refund };
+  }
+
+  function startWave(g) {
+    if (g.wavePhase !== 'build') return { ok: false, reason: g.wavePhase };
+    if (g.wave >= WAVES.length) return { ok: false, reason: 'no-more-waves' };
+    g.wave += 1;
+    g.pendingGroups = WAVES[g.wave - 1].groups.map(function (x) { return { kind: x[0], left: x[1], gap: x[2] }; });
+    g.groupTimer = 1.2; g.spawnTimer = 0; g.spawnQueue = [];     // first group spawns without delay
+    g.wavePhase = 'spawning';
+    g.logEvent('wave', { wave: g.wave });
+    return { ok: true, wave: g.wave };
+  }
+
+  function spawnEnemy(g, kind) {
+    var b = ENEMIES[kind];
+    var e = { id: g.enemies.length + g.tick, kind: kind, hp: b.hp, maxHp: b.hp, dist: 0, slowUntil: 0, armour: b.armour, alive: true, leaked: false };
+    g.enemies.push(e); g.logEvent('spawn', { enemy: e.id, enemy_kind: kind });
+  }
+
+  // ---- targeting: "first" = greatest dist among in-range enemies; tesla chains to up to N nearest ----
+  function pickTarget(g, t, st) {
+    var c = towerCenter(t), best = null, bestD = -1;
+    for (var i = 0; i < g.enemies.length; i++) {
+      var e = g.enemies[i]; if (!e.alive) continue;
+      var p = distToCell(e.dist); var dd = dist2(c.x, c.y, p.x, p.y);
+      if (dd <= st.range * st.range && e.dist > bestD) { best = e; bestD = e.dist; }
+    }
+    return best;
+  }
+
+  function dealDamage(g, e, dmg, source, kind) {
+    if (!e.alive) return 0;
+    var real = Math.max(1, Math.round(dmg - e.armour));      // armour: flat reduction, minimum 1
+    e.hp -= real;
+    g.effects.push({ kind: 'hit', x: distToCell(e.dist).x, y: distToCell(e.dist).y, t: 0 });
+    if (e.hp <= 0) {
+      e.alive = false; g.gold += ENEMIES[e.kind].bounty; g.score += ENEMIES[e.kind].bounty * 10;
+      if (source) source.kills += 1;
+      g.logEvent('kill', { enemy: e.id, kind: e.kind, by: source ? source.id : null });
+    }
+    return real;
+  }
+
+  function fire(g, t, st, target) {
+    var c = towerCenter(t);
+    var b = TOWERS[t.type];
+    if (b.special === 'chain') {
+      // chain: hit target, then up to N nearest other enemies within 1.5 tiles of the previous, 70% dmg falloff per jump
+      var hit = [target], cur = target, dmg = st.dmg;
+      var p = distToCell(cur.dist);
+      for (var j = 0; j < b.chain; j++) {
+        var nxt = null, nd = 1.5 * 1.5;
+        for (var i = 0; i < g.enemies.length; i++) {
+          var e = g.enemies[i]; if (!e.alive || hit.indexOf(e) >= 0) continue;
+          var q = distToCell(e.dist); var dd = dist2(p.x, p.y, q.x, q.y);
+          if (dd <= nd) { nxt = e; nd = dd; }
+        }
+        if (!nxt) break;
+        dmg *= 0.7; hit.push(nxt); dealDamage(g, nxt, dmg, t, 'chain'); p = distToCell(nxt.dist);
+      }
+      dealDamage(g, target, st.dmg, t, 'chain');
+      g.effects.push({ kind: 'bolt', x0: c.x, y0: c.y, x1: distToCell(target.dist).x, y1: distToCell(target.dist).y, t: 0 });
+    } else {
+      // projectile: travels at 8 tiles/s toward the target's current position (homing)
+      g.projectiles.push({ x: c.x, y: c.y, target: target, speed: 8, dmg: st.dmg, tower: t, special: b.special, splash: b.splash || 0, slow: b.slow || 0, slowFor: b.slowFor || 0 });
+    }
+    t.cooldown = 1 / st.rate;
+  }
+
+  function stepProjectiles(g, dt) {
+    for (var i = g.projectiles.length - 1; i >= 0; i--) {
+      var p = g.projectiles[i];
+      if (!p.target.alive) { g.projectiles.splice(i, 1); continue; }      // target died: projectile fizzles
+      var q = distToCell(p.target.dist), dx = q.x - p.x, dy = q.y - p.y, d = Math.sqrt(dx * dx + dy * dy);
+      var mv = p.speed * dt;
+      if (d <= mv) {
+        // impact
+        if (p.special === 'splash') {
+          for (var j = 0; j < g.enemies.length; j++) {
+            var e = g.enemies[j]; if (!e.alive) continue;
+            var eq = distToCell(e.dist); if (dist2(eq.x, eq.y, q.x, q.y) <= p.splash * p.splash) dealDamage(g, e, p.dmg, p.tower, 'splash');
+          }
+          g.effects.push({ kind: 'boom', x: q.x, y: q.y, t: 0 });
+        } else dealDamage(g, p.target, p.dmg, p.tower, 'hit');
+        if (p.special === 'slow') { p.target.slowUntil = g.time + p.slowFor; }
+        g.projectiles.splice(i, 1); continue;
+      }
+      p.x += dx / d * mv; p.y += dy / d * mv;
+    }
+  }
+
+  function stepEnemies(g, dt) {
+    var L = pathLength();
+    for (var i = 0; i < g.enemies.length; i++) {
+      var e = g.enemies[i]; if (!e.alive) continue;
+      var spd = ENEMIES[e.kind].speed * (g.time < e.slowUntil ? 0.5 : 1);   // frost slow = 50 % while slowUntil is in the future
+      e.dist += spd * dt;
+      if (e.dist >= L) { e.alive = false; e.leaked = true; g.lives -= 1; g.logEvent('leak', { enemy: e.id }); }
+    }
+    g.enemies = g.enemies.filter(function (e) { return e.alive; });
+  }
+
+  function stepTowers(g, dt) {
+    for (var i = 0; i < g.towers.length; i++) {
+      var t = g.towers[i]; t.cooldown -= dt; if (t.cooldown > 0) continue;
+      var st = towerStats(t);
+      var target = pickTarget(g, t, st); if (!target) continue;
+      fire(g, t, st, target);
+    }
+  }
+
+  function stepSpawner(g, dt) {
+    if (g.wavePhase !== 'spawning') return;
+    if (g.spawnQueue.length === 0 && g.pendingGroups.length === 0) return;
+    if (g.spawnQueue.length === 0) {
+      // next group: wait 1.2 s between groups (the very first group of a wave is immediate: groupTimer starts at 1.2)
+      g.groupTimer += dt;
+      if (g.groupTimer < 1.2) return;
+      var grp = g.pendingGroups.shift(); g.groupTimer = 0;
+      for (var k = 0; k < grp.left; k++) g.spawnQueue.push(grp.kind);
+      g.currentGap = grp.gap; g.spawnTimer = grp.gap;     // first enemy of a group spawns on the next tick
+    }
+    g.spawnTimer += dt;
+    while (g.spawnTimer >= g.currentGap && g.spawnQueue.length) {
+      g.spawnTimer -= g.currentGap; spawnEnemy(g, g.spawnQueue.shift());
+    }
+  }
+
+  function step(g, dt) {
+    if (g.paused) return;
+    dt = dt * g.speed;
+    if (g.wavePhase === 'won' || g.wavePhase === 'lost') return;
+    if (dt <= 0) return;
+    g.time += dt; g.tick += 1;
+    stepSpawner(g, dt); stepEnemies(g, dt); stepTowers(g, dt); stepProjectiles(g, dt);
+    // effects lifetime
+    g.effects.forEach(function (fx) { fx.t += dt; }); g.effects = g.effects.filter(function (fx) { return fx.t < 0.4; });
+    // wave complete?
+    if (g.wavePhase === 'spawning' && g.spawnQueue.length === 0 && g.pendingGroups.length === 0 && g.enemies.length === 0 && g.projectiles.length === 0) {
+      g.gold += BONUS_PER_WAVE; g.score += 100;
+      if (g.wave >= WAVES.length) { g.wavePhase = 'won'; g.logEvent('won', { score: g.score }); }
+      else { g.wavePhase = 'build'; g.logEvent('clear', { wave: g.wave, bonus: BONUS_PER_WAVE }); }
+    }
+    if (g.lives <= 0) { g.lives = 0; g.wavePhase = 'lost'; g.logEvent('lost', { wave: g.wave }); }
+  }
+
+  // ---- read-only snapshot (plain JSON) ----
+  function state(g) {
+    return {
+      time: Math.round(g.time * 1000) / 1000, tick: g.tick, gold: g.gold, lives: g.lives, score: g.score,
+      wave: g.wave, phase: g.wavePhase, speed: g.speed, paused: g.paused,
+      enemies: g.enemies.map(function (e) { var p = distToCell(e.dist); return { id: e.id, kind: e.kind, hp: e.hp, dist: Math.round(e.dist * 1000) / 1000, x: Math.round(p.x * 1000) / 1000, y: Math.round(p.y * 1000) / 1000, slowed: g.time < e.slowUntil }; }),
+      towers: g.towers.map(function (t) { var st = towerStats(t); return { id: t.id, type: t.type, r: t.r, c: t.c, lvl: t.lvl, dmg: Math.round(st.dmg * 100) / 100, range: st.range, kills: t.kills }; }),
+      projectiles: g.projectiles.length,
+      pendingGroups: g.pendingGroups.length, spawnQueue: g.spawnQueue.length
+    };
+  }
+
+  root.RidgeEngine = {
+    COLS: COLS, ROWS: ROWS, TILE: TILE, STEP: STEP, PAD: PAD,
+    PATH_CELLS: PATH_CELLS, PATH_SET: PATH_SET, TOWERS: TOWERS, TOWER_ORDER: TOWER_ORDER, ENEMIES: ENEMIES, WAVES: WAVES,
+    UPGRADE: UPGRADE, SELL_RATE: SELL_RATE, START_GOLD: START_GOLD, START_LIVES: START_LIVES, BONUS_PER_WAVE: BONUS_PER_WAVE,
+    createGame: createGame, placeTower: placeTower, upgradeTower: upgradeTower, sellTower: sellTower, startWave: startWave, step: step, state: state,
+    canPlace: canPlace, upgradeCost: upgradeCost, towerStats: towerStats, distToCell: distToCell, pathLength: pathLength, isPath: isPath
+  };
+})(typeof window !== 'undefined' ? window : globalThis);

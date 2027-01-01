@@ -14,6 +14,7 @@ so a headless Chromium (Playwright) can assert on plain JSON instead of pixels. 
 | `threejs-block-stacker` | easy / web-3d | **9** 项，PASS / 总项 = reward | **1.0** | 0 | glm-5.4 **3/3** · glm-5.3 **3/3** · glm-4.7 **3/3** |
 | `threejs-room-layout` | medium / web-3d | **12** 项，PASS / 总项 = reward | **1.0** | 0.167 | glm-5.4 **3/3** · glm-5.3 **2/3** · glm-4.7 **1/3** |
 | `orchard-lines` | medium / browser-game (Canvas 2D match-3) | **18** 项，PASS / 总项 = reward | **1.0** | 0 | glm-5.4 **3/3** · glm-5.3 **1/3** · glm-4.7 **3/3** |
+| [ridge-watch](ridge-watch/) | fixed-path tower defense, 16x10 serpentine lane, 4 tower archetypes, 5 enemy types, 12-wave table, upgrade economy | 22 | 1.0 / 0 | glm-5.4 3/3 · glm-5.3 2/3 · glm-4.7 1/3 |
 
 `container-results.json` in this repo is the raw artifact from that CI run (`tasks.<name>.oracle` / `.nop`).
 
