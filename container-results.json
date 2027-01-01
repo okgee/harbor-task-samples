@@ -1,5 +1,5 @@
 {
- "run_at": "2027-01-01T20:56:54.842169+00:00",
+ "run_at": "2027-01-01T22:19:24.824024+00:00",
  "runner": "github-actions ubuntu-latest + docker",
  "tasks": {
   "tb-science/fastq-qc-kmer": {
@@ -55,6 +55,10 @@
    "nop": "0"
   },
   "b1-starfall-vanguard": {
+   "oracle": "1.0",
+   "nop": "0"
+  },
+  "b1-rhythm-pulse": {
    "oracle": "1.0",
    "nop": "0"
   },
