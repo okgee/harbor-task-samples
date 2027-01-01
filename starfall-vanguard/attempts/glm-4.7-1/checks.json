@@ -1,0 +1,38 @@
+)  {'vx': [-211.5, -9.7], 'x': [162.6, 130.7]}
+PASS 03 wall: clamped at x = 4 (hitbox) and the bump kills most speed  {'x': 4, 'vx': -2.7}
+PASS 04 diagonal thrust normalised (speed <= 320)  {'x': 4, 'y': 428, 'vx': -1.9, 'vy': -156.4, 'weapon': 'pulse', 'heat': 0, 'locked': False, 'invuln': 0}
+PASS 05 start -> playing, wave 1 spawning; fire spawns bullets and heat  {'wave': 1, 'state': 'spawning', 'bullets': 2}
+PASS 06 pulse: 6 shots/s x 5 heat, minus 8/s cooling (0.25 s = 2 shots -> ~8)  8.1
+PASS 07 releasing fire: heat drains (8/s)  {'before': 8.1, 'after': 7.3}
+PASS 08 sustained pulse fire overheats: locked (heat capped at 100, lock 1.5 s)  {'x': 240, 'y': 560, 'vx': 0, 'vy': 0, 'weapon': 'pulse', 'heat': 80.3, 'locked': True, 'invuln': 994}
+PASS 09 locked gun does not fire  {'before': 3, 'after': 0}
+PASS 10 unlock: after 1.5 s and heat < 40 (vents x4 while locked)  {'x': 240, 'y': 560, 'vx': 0, 'vy': 0, 'weapon': 'pulse', 'heat': 29.9, 'locked': False, 'invuln': 991.5}
+PASS 11 idle: heat reaches 0
+PASS 12 spread: 3 pellets per shot  {'bullets': 3, 'w': 'spread'}
+PASS 13 lance: 14 heat per shot  13.9
+PASS 14 nova: lock-on bullet within 260 px (homing to the nearest enemy)  {'bullets': [0, 1]}
+PASS 15 kill: scout (2 hp) dies to two pulse hits -> score 100, combo 1
+PASS 16 combo: a second kill within 2.5 s -> x2 (100 + 200 = 300)  {'kills': 2, 'combo': 2, 'score': 300}
+PASS 17 combo resets to 1 after the 2.5 s window (300 + 100 = 400)  {'combo': 1, 'score': 400}
+PASS 18 armour: tank (armour 3) absorbs the first hits before hp drops  {'id': 30, 'kind': 'tank', 'x': 240, 'y': 316, 'hp': 9, 'maxHp': 9, 'armour': 1, 'phase': 1}
+PASS 19 armour gone and hp dropping under sustained fire (the tank may already be dead by ram / bullets)
+PASS 20 splitter dies -> two scouts spawn (spawn events, ekind scout); kills >= 1 (lance pierce may kill a scout too)  {'kills': 2, 'scoutSpawns': 2, 'enemies': ['scout']}
+PASS 21 boss: 20 hp per phase, 3 phases (phase breaks logged), then dies  {'phases': [1, 2, 3], 'kills': 1}
+PASS 22 a phase break is not a kill: boss death = 1 kill, score 3000  {'score': 3000, 'combo': 1}
+PASS 23 shield absorbs a hit (2 -> 1) and no life is lost  {'shield': 1, 'lives': 3}
+PASS 24 shield hit: 0.8 s invulnerability (state reports it)  0.8
+PASS 25 life lost: respawn centred at (240, 560) with 2 s invulnerability; combo reset  {'lives': 2, 'p': {'x': 240, 'y': 560, 'vx': 0, 'vy': 0, 'weapon': 'pulse', 'heat': 0, 'locked': False, 'invuln': 2}}
+PASS 26 invulnerable respawn still moves (inertia applies)  {'before': 240, 'after': 203.1}
+PASS 27 bomb: 50 damage to everything (scout + tank die, boss phase 1 -> 2), bullets cleared, bombs 2 -> 1  {'r': {'ok': True, 'cleared': 0, 'damaged': 3}, 'enemies': ['boss'], 'bombs': 1}
+PASS 28 bomb: 1 s invulnerability  1
+PASS 29 second bomb works, third -> no-bombs  {'r': {'ok': True, 'cleared': 0, 'damaged': 1}, 'r2': {'ok': False, 'error': 'no-bombs'}}
+PASS 30 wave 1: 5 scouts queued, spawning state  {'time': 0, 'tick': 0, 'status': 'playing', 'paused': False, 'score': 0, 'lives': 3, 'bombs': 2, 'shield': 0, 'combo': 1
+PASS 31 wave 1 scouts escape -> wave-clear -> gap -> wave 2 without a kill  {'wave': 2, 'kills': 0, 'state': 'fighting'}
+PASS 32 determinism: same seed + same script -> identical state; another seed differs
+PASS 33 real input: Enter launches, holding Space fires (heat > 0), '2' selects spread  {'status': 'playing', 'heat': 12.1, 'w': 'spread'}
+PASS 34 pixels: heat bar filled (not #263238), ship drawn at launch spot, 3 red life dots  {'heat': (79, 195, 247), 'bg': (11, 16, 32), 'ship': (79, 195, 247), 'life': (255, 138, 128)}
+PASS 35 P pauses (time frozen) and P resumes  {'paused': True, 't': [0.133, 0.133]}
+PASS 36 R restarts to the title screen with 3 lives / 2 bombs  {'time': 0, 'tick': 0, 'status': 'ready', 'paused': False, 'score': 0, 'lives': 3, 'bombs': 2, 'shield': 0, 'combo': 1, 
+PASS 37 no page errors during the whole run
+
+37/37 checkpoints passed -> reward 1.0

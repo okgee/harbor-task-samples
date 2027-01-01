@@ -1,0 +1,6 @@
+Starfall Vanguard — Harbor visual-coding task
+Copyright 2026 Zhengshou Zhou
+
+Code: MIT (LICENSE). Art under assets/: CC0-1.0 (LICENSE-ART).
+All sprites are generated from geometric primitives by tools/gen_assets.py; no third-party art, fonts or libraries
+are included or required. The app is three static files (index.html, engine.js, main.js) and runs from file://.

@@ -109,3 +109,4 @@ python tools/sync_oracle.py --check && python tools/gen_assets.py --check
 | invariants（oracle） | 19 / 19 |
 | 素材审计 | 18/18：像素探针确认背景 `#1b2430` / 毡布绿 / 英雄面板绿红 / 手牌非背景；视觉读回 14 张费用宝石（1,2,2,3,2,3,4 / 5,1,3,2,2,1,3）与 8 张单位攻/命（1/2、2/3、3/1、2/5、0/3、2/2、4/4、4/6）**全部与卡表一致**；preview 布局 / 4 单位 / 5 手牌 / 红按钮均正确；两张辨识度差的卡（Thornling / Rose Knight）重绘后复读通过 |
 | 前沿模型 ×3 | glm-5.4 **2/3** · glm-5.3 **2/3** · glm-4.7 **3/3**（9 次：7 次 1.0、1 次 0.971、1 次 fail-closed；失败归因见 `attempts/README.md`） |
+| 容器 CI | **oracle 1.0 / NOP 0**（GitHub Actions ubuntu-latest + docker，`environment/Dockerfile` 构建 → `solve.sh` → `test.sh` as root → gate，run 53197248373，2027-01-01T20:56Z；CI 仓库 `okgee/harbor-office-automation` 为 private，原始 `ci/container-results.json` 可按需提供） |

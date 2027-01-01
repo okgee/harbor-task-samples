@@ -6,7 +6,7 @@ Each folder is a complete task: `task.toml`, `instruction.md`, `environment/` (D
 ## Why these are verifiable
 
 All tasks run offline (`no-network`, vendored `three.min.js`) and are driven deterministically through `window.__step(dt, keys)` / `window.__game_state()`, 
-so a headless Chromium (Playwright) can assert on plain JSON instead of pixels. The CI run that built every image and executed oracle vs. NOP is public: https://github.com/okgee/harbor-office-automation/actions/runs/53074648984
+so a headless Chromium (Playwright) can assert on plain JSON instead of pixels. Every image was built and every oracle / NOP pair executed in GitHub Actions (ubuntu-latest + docker): threejs-* / orchard-lines-era tasks in run 53074648984, the five Canvas 2D `b1-*` tasks (ridge-watch, kiln-breaker, garden-snake, card-duel, starfall-vanguard) in run 53197248373 (2027-01-01T20:56Z). The CI repository is private; `container-results.json` in this repo is the raw artifact of the second run and the full logs are available on request.
 
 | Task | Difficulty / category | Checks | Oracle | NOP | Frontier models (3 runs) |
 |---|---|---|---|---|---|
@@ -18,6 +18,7 @@ so a headless Chromium (Playwright) can assert on plain JSON instead of pixels. 
 | [kiln-breaker](kiln-breaker/) | breakout on a 13x8 brick field, 6 brick types (multi-hit / armour / bomb / drop), 6 power-ups with timers, paddle english, speed ramp, engine autopilot | 26 | 1.0 / 0 | glm-5.4 2/3 · glm-5.3 3/3 · glm-4.7 2/3 |
 | [garden-snake](garden-snake/) | grid snake on a 24x18 board, 6 food kinds (apple / golden / slow / shrink / ghost / life), combo window in seconds, speed ramp every 5 apples, 3 lives + wall-free respawn, 3 obstacle layouts, seeded determinism, `food` / `special` QA hooks | 22 | 1.0 / 0 | glm-5.4 3/3 · glm-5.3 2/3 · glm-4.7 3/3 (expert tier as ordered; both pre- and post-tightening passes scored 1.0 on every valid run — see PROVENANCE) |
 | [card-duel](card-duel/) | 1v1 card battle, 14 cards (8 units / 6 spells), 30-card seeded decks, taunt / charge / on-death with a cascading death queue, four spell target classes, simultaneous combat, mana ramp, escalating fatigue, hand burn, deterministic priority AI, `give` / `summon` / `set` QA hooks | 35 | 1.0 / 0 | glm-5.4 2/3 · glm-5.3 2/3 · glm-4.7 3/3 (both misses are implementation errors under unambiguous rules — see `card-duel/attempts/README.md`) |
+| [starfall-vanguard](starfall-vanguard/) | inertia vertical shooter (thrust + damping + wall bump), 4 weapons with heat / lock-on / splash trade-offs, heat lock with x4 venting, 6 enemy kinds (straight / weave / dive / armour / split / 3-phase boss), 10-wave table, combo window in seconds, `spawn` / `set` / `wave` / `weapon` / `bomb` QA hooks | 37 | 1.0 / 0 | glm-5.4 3/3 · glm-5.3 0/3 · glm-4.7 2/3 (every valid run 1.0; all misses are 12k-token output truncation, `finish_reason: length` — honest note: no correctness separation at this budget, see `starfall-vanguard/attempts/NOTES.md`) |
 
 `container-results.json` in this repo is the raw artifact from that CI run (`tasks.<name>.oracle` / `.nop`).
 
@@ -28,6 +29,11 @@ threejs-dungeon-run
 threejs-block-stacker
 threejs-room-layout
 orchard-lines             # Canvas 2D match-3 (no three.js); oracle/NOP/model numbers measured locally, see its README
+ridge-watch                # Canvas 2D tower defense; see README (container numbers: see the CI run linked above)
+kiln-breaker               # Canvas 2D breakout
+garden-snake               # Canvas 2D snake
+card-duel                  # Canvas 2D 1v1 card battle (action-driven)
+starfall-vanguard          # Canvas 2D inertia shooter
 container-results.json   # CI artifact: oracle / nop per task
 README.md
 ```
@@ -60,6 +66,10 @@ Same shape, **expert tier as ordered** (measurement note below): 24x18 grid, six
 ## Canvas 2D card-battle sample (`card-duel`)
 
 Same shape, medium difficulty, and the first sample whose engine is **action-driven rather than tick-driven**: `window.__act(action)` is synchronous, so every check is one deterministic action sequence. 14 cards, 30-card seeded decks, taunt / charge / on-death, four spell target classes with distinct error codes, simultaneous combat, a pending-queue death cascade (an on-death effect that kills another unit fires that unit's on-death too), mana ramp, escalating fatigue, hand burn, and a priority AI that must go through the same `play()` / `attack()` as the player. The verifier builds exact positions with `give` / `summon` / `set` QA hooks instead of waiting on the shuffle, recomputes every cost / attack / health / mana / fatigue number from its own card table, and performs one real mouse click (End turn, with canvas scaling applied) plus one real keypress (R). 35 checkpoints. Numbers (oracle 1.0 / NOP 0 / invariants 19/19 over 60 seeds × whole-state invariants after every action / glm-5.4 2/3 · glm-5.3 2/3 · glm-4.7 3/3) were measured with the commands in `card-duel/README.md`. The two misses were read from the written engines: one pushed deck id strings into the hand without instantiating (renderer crash, fail-closed), one hard-coded `attacksLeft = 0` in `summon` so charge never attacked — implementation errors, not specification ambiguity. Raw model responses under `card-duel/attempts/`.
+
+## Canvas 2D inertia-shooter sample (`starfall-vanguard`)
+
+Same shape, hard difficulty, and the most coupled `stepPlayer` of the set: thrust → damping → speed cap → move → field clamp with wall bump → cooldown → lock / unlock → heat drain (x4 while locked) → fire, in that order, with the expected displacement recomputed by the verifier from its own constants. Four weapons (pulse / spread / lance with pierce / nova with splash and lock-on radius), a heat lock that vents four times faster while engaged, and six enemy kinds including armour absorption, a splitter whose children inherit a downward velocity, and a three-phase boss whose phase change must **not** count as a kill. 37 checkpoints; the verifier recomputes every heat, rate, armour, phase-hp, combo, shield, respawn and bomb number from its own tables and builds exact encounters with `spawn` / `set` / `wave` / `weapon` / `bomb` hooks. Numbers (oracle 1.0 / NOP 0 / invariants 32/32 / glm-5.4 3/3 · glm-5.3 0/3 · glm-4.7 2/3) were measured with the commands in `starfall-vanguard/README.md`. Honest note: every valid model run scored 1.0; all four misses are output truncation at the 12 000-token budget (`finish_reason: length`), so this task separates on "emit ~450 lines of coupled logic in one shot", not on rule comprehension. Two verifier scenarios were tightened during FMA (both read from failing engines, neither changes the rule text) — see `starfall-vanguard/attempts/NOTES.md`. Raw model responses under `starfall-vanguard/attempts/`.
 
 ## License
 

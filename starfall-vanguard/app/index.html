@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Starfall Vanguard — inertia shooter</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0b1020; color: #cfd8dc; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  #wrap { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; gap: 6px; }
+  #hud { font-size: 12px; color: #78909c; letter-spacing: .3px; }
+  canvas { display: block; max-width: 96vw; max-height: 82vh; border: 2px solid #37474f; border-radius: 6px; background: #0b1020; cursor: pointer; }
+  #help { font-size: 12px; color: #90a4ae; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="game" width="480" height="640"></canvas>
+  <div id="hud">Starfall Vanguard</div>
+  <div id="help">WASD / arrows drift · Space fire · 1-4 weapon · B bomb · P pause · R restart · Enter launch</div>
+</div>
+<script src="engine.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

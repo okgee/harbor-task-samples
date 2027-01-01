@@ -110,3 +110,4 @@ python tools/sync_oracle.py --check && python tools/gen_assets.py --check
 | invariants（oracle） | 33 / 33 |
 | 素材审计 | 19/19：18 张精灵主色与调色板一致（±6）、无空图、贴边均为平铺砖 / 连贯身体段设计；`preview.png` 640×480 五色 = 地板两色 + 背景 + 墙两色 |
 | 前沿模型 ×3 | glm-5.4 **3/3** · glm-5.3 **2/3**（第 3 次输出截断 ERR）· glm-4.7 **3/3** |
+| 容器 CI | **oracle 1.0 / NOP 0**（GitHub Actions ubuntu-latest + docker，`environment/Dockerfile` 构建 → `solve.sh` → `test.sh` as root → gate，run 53197248373，2027-01-01T20:56Z；CI 仓库 `okgee/harbor-office-automation` 为 private，原始 `ci/container-results.json` 可按需提供） |

@@ -117,5 +117,6 @@ python tools/gen_assets.py --check      # → 20 files, all match
 | oracle | **26/26 → 1.0** | **31/31** |
 | starter | **fail-closed → 0** | 22 FAIL（预期） |
 | 素材 | `--check` 20/20 OK | — |
+| 容器 CI | **oracle 1.0 / NOP 0**（GitHub Actions ubuntu-latest + docker，`environment/Dockerfile` 构建 → `solve.sh` → `test.sh` as root → gate，run 53197248373，2027-01-01T20:56Z；CI 仓库 `okgee/harbor-office-automation` 为 private，原始 `ci/container-results.json` 可按需提供） |
 
 前沿模型 3×3：glm-5.4 1.0/1.0/0.885 · glm-5.3 1.0/1.0/1.0 · glm-4.7 1.0/ERR/1.0。真实区分点：glm-5.4 第 3 次在检查 05/06 挡板 english 偏 8°（中心 −98°、右缘 −38°）且 04 左墙反弹未采到——正是 R6「反弹角由命中位置算出」；glm-4.7 第 2 次输出在 12000 token 处截断（`START_LIVES: ` 后中断 → 语法错误，ERR）。

@@ -1,0 +1,11 @@
+{
+  "name": "starfall-vanguard",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Starfall Vanguard - inertia-drift vertical shooter with heat/lock weapon system (Harbor visual coding task)",
+  "scripts": {
+    "test": "node tests/test-invariants.cjs",
+    "test:starter": "bash tests/test.sh",
+    "oracle:check": "python tools/sync_oracle.py --check"
+  }
+}

@@ -116,5 +116,6 @@ python tools/gen_assets.py --check     # → 26 files checked
 | oracle | **22/22 → 1.0** | **16/16** |
 | starter | **fail-closed → 0** | 7 FAIL（预期） |
 | 素材 | `--check` 26/26 OK | — |
+| 容器 CI | **oracle 1.0 / NOP 0**（GitHub Actions ubuntu-latest + docker，`environment/Dockerfile` 构建 → `solve.sh` → `test.sh` as root → gate，run 53197248373，2027-01-01T20:56Z；CI 仓库 `okgee/harbor-office-automation` 为 private，原始 `ci/container-results.json` 可按需提供） |
 
 前沿模型 3×3：glm-5.4 1.0/1.0/1.0 · glm-5.3 1.0/1.0/ERR · glm-4.7 1.0/0.955/0.955。真实区分点：检查 11（R3 组首下一 tick 出现）和输出格式（整份文件一个 js 块）。
