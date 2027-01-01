@@ -1,0 +1,187 @@
+```js
+// >>> carve
+function carve(w, h, seed) {
+  var gw = 2 * w + 1, gh = 2 * h + 1, grid = [], y, x, i;
+  for (y = 0; y < gh; y++) { grid.push([]); for (x = 0; x < gw; x++) grid[y].push(WALL); }
+  var rng = lcg(seed);
+  function rnd(n) { return (rng() >>> 15) % n; }
+  var seen = [];
+  for (y = 0; y < h; y++) { seen.push([]); for (x = 0; x < w; x++) seen[y].push(false); }
+  var stack = [[0, 0]];
+  seen[0][0] = true;
+  grid[1][1] = FLOOR;
+  while (stack.length) {
+    var c = stack[stack.length - 1], cx = c[0], cy = c[1], cands = [];
+    for (i = 0; i < 4; i++) {
+      var nx = cx + DIRS[i][0], ny = cy + DIRS[i][1];
+      if (nx >= 0 && ny >= 0 && nx < w && ny < h && !seen[ny][nx]) cands.push(i);
+    }
+    if (!cands.length) { stack.pop(); continue; }
+    var d = cands[rnd(cands.length)];
+    grid[2 * cy + 1 + DIRS[d][1]][2 * cx + 1 + DIRS[d][0]] = FLOOR;
+    var mx = cx + DIRS[d][0], my = cy + DIRS[d][1];
+    grid[2 * my + 1][2 * mx + 1] = FLOOR;
+    seen[my][mx] = true;
+    stack.push([mx, my]);
+  }
+  return grid;
+}
+// <<< carve
+// >>> probe
+function probe(g, x, y) {
+  var c = cellAt(g, x, y);
+  if (c === WALL) return { ok: false, why: 'wall' };
+  if (c === CRACK) return g.hammers > 0 ? { ok: true, breaks: true } : { ok: false, why: 'cracked' };
+  if (isDoor(c)) return g.keys[c.toLowerCase()] ? { ok: true, opens: c } : { ok: false, why: 'locked' };
+  return { ok: true };
+}
+// <<< probe
+// >>> move
+function move(g, dir) {
+  if (g.status !== 'playing' || g.paused) return { ok: false, why: 'not-playing' };
+  if (g.move) return { ok: false, why: 'moving' };
+  var di = dirIndex(dir);
+  if (di < 0) { g.rejected++; return { ok: false, why: 'bad-dir' }; }
+  var tx = g.x + DIRS[di][0], ty = g.y + DIRS[di][1];
+  var p = probe(g, tx, ty);
+  if (!p.ok) { g.rejected++; return { ok: false, why: p.why }; }
+  var res = { ok: true, breaks: !!p.breaks, opens: p.opens || null };
+  if (p.breaks) {
+    g.hammers -= 1;
+    g.broken += 1;
+    g.lantern = Math.max(LANTERN_MIN, g.lantern - LANTERN_PER_BREAK);
+    g.grid[ty][tx] = FLOOR;
+    logEvent(g, 'break', { x: tx, y: ty });
+  }
+  if (p.opens) {
+    g.keys[p.opens.toLowerCase()] = false;
+    g.opened += 1;
+    g.grid[ty][tx] = FLOOR;
+    logEvent(g, 'open', { door: p.opens, x: tx, y: ty });
+  }
+  g.move = { tx: tx, ty: ty, dx: DIRS[di][0], dy: DIRS[di][1], t: 0, dir: di };
+  g.last = { dir: di, x: tx, y: ty, breaks: res.breaks, opens: res.opens };
+  logEvent(g, 'move', { dir: di, x: tx, y: ty });
+  return res;
+}
+// <<< move
+// >>> land
+function land(g) {
+  var m = g.move;
+  if (!m) return;
+  g.x = m.tx; g.y = m.ty;
+  g.steps += 1;
+  g.move = null;
+  var c = g.grid[g.y][g.x];
+  if (isKey(c)) {
+    if (g.keys[c]) {
+      logEvent(g, 'skip-key', { k: c, x: g.x, y: g.y });
+    } else {
+      g.keys[c] = true;
+      g.grid[g.y][g.x] = FLOOR;
+      g.picks += 1;
+      logEvent(g, 'pick', { k: c, x: g.x, y: g.y });
+    }
+    c = g.grid[g.y][g.x];
+  } else if (c === 'h') {
+    g.hammers += 1;
+    g.grid[g.y][g.x] = FLOOR;
+    g.picks += 1;
+    logEvent(g, 'pick', { k: 'h', x: g.x, y: g.y });
+    c = g.grid[g.y][g.x];
+  }
+  if (c === EXIT) {
+    g.status = 'won';
+    g.move = null;
+    logEvent(g, 'won', { x: g.x, y: g.y });
+  }
+  return;
+}
+// <<< land
+// >>> step
+function step(g, dt) {
+  if (g.status !== 'playing' || g.paused) return false;
+  var n = Math.max(1, Math.round(dt / STEP));
+  for (var i = 0; i < n; i++) {
+    g.tick += 1;
+    if (g.move) {
+      g.move.t += 1;
+      g.walkTicks += 1;
+      if (g.walkTicks % DRAIN_EVERY === 0) g.energy -= 1;
+      if (g.energy <= 0) {
+        g.status = 'lost';
+        g.move = null;
+        logEvent(g, 'lost', { x: g.x, y: g.y });
+        break;
+      }
+      if (g.move && g.move.t >= MOVE_TICKS) {
+        land(g);
+        if (g.status !== 'playing') break;
+      }
+    }
+  }
+  return true;
+}
+// <<< step
+// >>> visible
+function visible(g) {
+  var fx = g.move ? g.x + g.move.dx * (g.move.t / MOVE_TICKS) : g.x;
+  var fy = g.move ? g.y + g.move.dy * (g.move.t / MOVE_TICKS) : g.y;
+  var cx = Math.round(fx), cy = Math.round(fy), R = g.lantern;
+  var out = [[cx, cy]], seen = {};
+  seen[cx + ',' + cy] = true;
+  var gh = g.grid.length, gw = g.grid[0].length;
+  for (var y = Math.floor(fy - R); y <= Math.ceil(fy + R); y++) {
+    if (y < 0 || y >= gh) continue;
+    for (var x = Math.floor(fx - R); x <= Math.ceil(fx + R); x++) {
+      if (x < 0 || x >= gw) continue;
+      var k = x + ',' + y;
+      if (seen[k]) continue;
+      if (Math.max(Math.abs(x - fx), Math.abs(y - fy)) > R) continue;
+      var c = g.grid[y][x];
+      var vis = c === WALL ? losWall(g, fx, fy, x, y) : los(g, fx, fy, x, y);
+      if (vis) { out.push([x, y]); seen[k] = true; }
+    }
+  }
+  return out;
+}
+// <<< visible
+// >>> hint
+function hint(g) {
+  if (g.status !== 'playing' || g.paused) return null;
+  var gw = g.grid[0].length, gh = g.grid.length;
+  var dist = {}, first = {}, q = [[g.x, g.y]];
+  dist[g.y * gw + g.x] = 0;
+  while (q.length) {
+    var c = q.shift(), cx = c[0], cy = c[1], ck = cy * gw + cx;
+    for (var i = 0; i < 4; i++) {
+      var nx = cx + DIRS[i][0], ny = cy + DIRS[i][1], k = ny * gw + nx;
+      if (nx < 0 || ny < 0 || nx >= gw || ny >= gh || dist[k] !== undefined) continue;
+      var p = probe(g, nx, ny);
+      if (!p.ok) continue;
+      dist[k] = dist[ck] + 1;
+      first[k] = (cx === g.x && cy === g.y) ? i : first[ck];
+      q.push([nx, ny]);
+    }
+  }
+  var ek = g.exit[1] * gw + g.exit[0];
+  if (dist[ek] !== undefined) return { dir: first[ek], len: dist[ek], target: 'exit' };
+  var order = ['a', 'b', 'c', 'd', 'h'], best = null, bestRank = Infinity;
+  for (var y = 0; y < gh; y++) for (var x = 0; x < gw; x++) {
+    var cc = g.grid[y][x];
+    var tgt = null;
+    if (isKey(cc)) { if (!g.keys[cc]) tgt = cc; }
+    else if (cc === 'h') tgt = 'h';
+    if (!tgt) continue;
+    var kk = y * gw + x;
+    if (dist[kk] === undefined) continue;
+    var rank = order.indexOf(tgt);
+    if (best === null || dist[kk] < best.len || (dist[kk] === best.len && rank < bestRank)) {
+      best = { dir: first[kk], len: dist[kk], target: tgt };
+      bestRank = rank;
+    }
+  }
+  return best;
+}
+// <<< hint
+```
