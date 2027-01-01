@@ -11,7 +11,7 @@
 | **starter（什么都不做）** | **0**（门：初始状态 + 在精确时刻按第一颗必须是 Perfect 300——starter 的 `press` / `judgeWindow` / `applyJudge` 是空的） |
 | 不变量测试 | **18/18**（40 种子 × 120 s 随机脚本 × 3 谱全程不变量、30 种子确定性、13 项规则级） |
 | 前沿模型 3 次 | glm-5.4 **3/3** · glm-5.3 **0/3**（三次全部 `finish_reason: length`，reasoning 6–7.5k 吃掉 12k 预算——输出截断非正确性）· glm-4.7 **0/3**（0.976 · 0.976 · 0.881：29 = over 后继续判音符；-3 另有 ghost 返回 `null` 而非 `'ghost'`、`set.time` 长跳后延迟罚的 hold 不罚）— 见 `attempts/NOTES.md`。验证器四处夹具修正（22/28 松开时机、25 检查时刻与 upcoming 依赖、14 死代码）均在 FMA 期间由失败引擎反推、对照 brief 后修正，规则文本未改；§3 补写了 press/release 返回形状（ghost 字符串） |
-| 容器 CI | CI_PLACEHOLDER |
+| 容器 CI | **oracle 1.0 / NOP 0**（GitHub Actions ubuntu-latest + docker，`environment/Dockerfile` 构建 → `solve.sh` → `test.sh` as root → gate，run 53207417074，2027-01-01T22:19Z；首轮 run 53206633155 检查点 38 像素探针因缩放取整落在 4 px 判定线外得 0.976，改为接收器间隙 5×5 最亮像素探针后重跑 1.0；CI 仓库 `okgee/harbor-office-automation` 为 private，原始 `ci/container-results.json` 可按需提供） |
 
 ## 四部分在哪
 
@@ -114,4 +114,4 @@ python tools/sync_oracle.py --check && python tools/gen_assets.py --check && pyt
 | smoke（oracle） | 29 / 29 |
 | 素材审计 | 22/22 像素探针 0 fail（RGBA / 尺寸 / 轨色 / 透明度 / 圆角 / preview 背景色·轨底色·接收器填充·判定线叠序·hold 头·端帽全部按 `main.js` 几何重算）；视觉读回：首轮发现 preview 时间 t=2.0 已过 beat 4 125 ms 导致「头已过线却画成按住」的不自洽 → 改为 t = beat 4 整拍重生成 → 复读确认头在判定线上、lane 3 同线双押、四轨等宽 100 px、22 张 tile 颜色顺序全对、无裁切 |
 | 前沿模型 ×3 | glm-5.4 **3/3** · glm-5.3 **0/3**（三次全部 `finish_reason: length`，reasoning 6–7.5k 吃掉 12k 预算——输出截断非正确性）· glm-4.7 **0/3**（0.976 · 0.976 · 0.881：29 = over 后继续判音符；-3 另有 ghost 返回 `null` 而非 `'ghost'`、`set.time` 长跳后延迟罚的 hold 不罚）— 见 `attempts/NOTES.md`。验证器四处夹具修正（22/28 松开时机、25 检查时刻与 upcoming 依赖、14 死代码）均在 FMA 期间由失败引擎反推、对照 brief 后修正，规则文本未改；§3 补写了 press/release 返回形状（ghost 字符串） |
-| 容器 CI | CI_PLACEHOLDER |
+| 容器 CI | **oracle 1.0 / NOP 0**（GitHub Actions ubuntu-latest + docker，`environment/Dockerfile` 构建 → `solve.sh` → `test.sh` as root → gate，run 53207417074，2027-01-01T22:19Z；首轮 run 53206633155 检查点 38 像素探针因缩放取整落在 4 px 判定线外得 0.976，改为接收器间隙 5×5 最亮像素探针后重跑 1.0；CI 仓库 `okgee/harbor-office-automation` 为 private，原始 `ci/container-results.json` 可按需提供） |
