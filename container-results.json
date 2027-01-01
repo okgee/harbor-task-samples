@@ -1,94 +1,98 @@
 {
- "run_at": "2027-01-01T22:19:24.824024+00:00",
- "runner": "github-actions ubuntu-latest + docker",
- "tasks": {
-  "tb-science/fastq-qc-kmer": {
-   "oracle": "1.0",
-   "nop": "0"
-  },
-  "tb-science/titration-curve": {
-   "oracle": "1.0",
-   "nop": "0"
-  },
-  "threejs-dungeon-run": {
-   "oracle": "1.0",
-   "nop": "0.25"
-  },
-  "threejs-room-layout": {
-   "oracle": "1.0",
-   "nop": "0.167"
-  },
-  "dateutil-monthend-overflow": {
-   "oracle": "1.0",
-   "nop": "0.0"
-  },
-  "datetimerange-range-endpoint": {
-   "oracle": "1.0",
-   "nop": "0.0"
-  },
-  "datetimerange-contains-boundary": {
-   "oracle": "1.0",
-   "nop": "0.0"
-  },
-  "tinyraft-log-replay-hot-path": {
-   "oracle": "1.0",
-   "nop": "0.0"
-  },
-  "b1-ridge-watch": {
-   "oracle": "1.0",
-   "nop": "0"
-  },
-  "b1-kiln-breaker": {
-   "oracle": "1.0",
-   "nop": "0"
-  },
-  "b1-garden-snake": {
-   "oracle": "1.0",
-   "nop": "0"
-  },
-  "b1-card-duel": {
-   "oracle": "1.0",
-   "nop": "0"
-  },
-  "tb-science/freefall-fit": {
-   "oracle": "1.0",
-   "nop": "0"
-  },
-  "b1-starfall-vanguard": {
-   "oracle": "1.0",
-   "nop": "0"
-  },
-  "b1-rhythm-pulse": {
-   "oracle": "1.0",
-   "nop": "0"
-  },
-  "tb-science/titration-curve-v2": {
-   "oracle": "1.0",
-   "nop": "0"
-  },
-  "tb-science/fastq-qc-kmer-v2": {
-   "oracle": "1.0",
-   "nop": "0"
-  },
-  "tb-science/fastq-qc-kmer-v3": {
-   "oracle": "1.0",
-   "nop": "0"
-  },
-  "tb-science/fastq-qc-kmer-v31": {
-   "oracle": "1.0",
-   "nop": "0"
-  },
-  "tb-science/science-ide-repair": {
-   "oracle": "1.0",
-   "nop": "0"
-  },
-  "tb-science/science-pipeline-integrate": {
-   "oracle": "1.000",
-   "nop": "0"
-  },
-  "threejs-block-stacker": {
-   "oracle": "1.0",
-   "nop": "0"
+  "run_at": "2027-01-01T23:48:23.093858+00:00",
+  "runner": "github-actions ubuntu-latest + docker",
+  "tasks": {
+    "tb-science/fastq-qc-kmer": {
+      "oracle": "1.0",
+      "nop": "0"
+    },
+    "tb-science/titration-curve": {
+      "oracle": "1.0",
+      "nop": "0"
+    },
+    "threejs-dungeon-run": {
+      "oracle": "1.0",
+      "nop": "0.25"
+    },
+    "threejs-room-layout": {
+      "oracle": "1.0",
+      "nop": "0.167"
+    },
+    "dateutil-monthend-overflow": {
+      "oracle": "1.0",
+      "nop": "0.0"
+    },
+    "datetimerange-range-endpoint": {
+      "oracle": "1.0",
+      "nop": "0.0"
+    },
+    "datetimerange-contains-boundary": {
+      "oracle": "1.0",
+      "nop": "0.0"
+    },
+    "tinyraft-log-replay-hot-path": {
+      "oracle": "1.0",
+      "nop": "0.0"
+    },
+    "b1-ridge-watch": {
+      "oracle": "1.0",
+      "nop": "0"
+    },
+    "b1-kiln-breaker": {
+      "oracle": "1.0",
+      "nop": "0"
+    },
+    "b1-garden-snake": {
+      "oracle": "1.0",
+      "nop": "0"
+    },
+    "b1-card-duel": {
+      "oracle": "1.0",
+      "nop": "0"
+    },
+    "tb-science/freefall-fit": {
+      "oracle": "1.0",
+      "nop": "0"
+    },
+    "b1-starfall-vanguard": {
+      "oracle": "1.0",
+      "nop": "0"
+    },
+    "b1-rhythm-pulse": {
+      "oracle": "1.0",
+      "nop": "0"
+    },
+    "tb-science/titration-curve-v2": {
+      "oracle": "1.0",
+      "nop": "0"
+    },
+    "tb-science/fastq-qc-kmer-v2": {
+      "oracle": "1.0",
+      "nop": "0"
+    },
+    "tb-science/fastq-qc-kmer-v3": {
+      "oracle": "1.0",
+      "nop": "0"
+    },
+    "tb-science/fastq-qc-kmer-v31": {
+      "oracle": "1.0",
+      "nop": "0"
+    },
+    "tb-science/science-ide-repair": {
+      "oracle": "1.0",
+      "nop": "0"
+    },
+    "tb-science/science-pipeline-integrate": {
+      "oracle": "1.000",
+      "nop": "0"
+    },
+    "threejs-block-stacker": {
+      "oracle": "1.0",
+      "nop": "0"
+    },
+    "lantern-maze": {
+      "oracle": "1.0",
+      "nop": "0"
+    }
   }
- }
 }
