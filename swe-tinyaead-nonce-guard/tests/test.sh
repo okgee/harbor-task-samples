@@ -7,8 +7,7 @@ set -e
 mkdir -p /logs/verifier
 cd /workspace/app
 export PYTHONPATH=/workspace/app
-python3 -m pytest test/test_public.py -q -p no:cacheprovider -p no:cov > /logs/verifier/public.log 2>&1
-public_status=$?
+python3 -m pytest test/test_public.py -q -p no:cacheprovider -p no:cov > /logs/verifier/public.log 2>&1 || true
 # Hidden module is copied in by the verifier environment (tests/ dir of this task).
 HID_SRC=/verifier/tests/test_hidden.py; [ -f "$HID_SRC" ] || HID_SRC=/tests/test_hidden.py
 cp "$HID_SRC" /workspace/app/test/_hidden_test_aead.py
@@ -44,7 +43,8 @@ regression = [
 log = open('/logs/verifier/hidden.log', encoding='utf-8', errors='replace').read()
 passed = set(re.findall(r'PASSED \S+?::(\w+)::(\S+)', log))
 public_log = open('/logs/verifier/public.log', encoding='utf-8', errors='replace').read()
-fails_public = len(re.findall(r'^FAILED', public_log, re.M))
+# Any FAILED or ERROR line (including collection errors) fails the gate.
+fails_public = len(re.findall(r'^(FAILED|ERROR)\b', public_log, re.M))
 ok = [x for x in ftp if x in passed]
 reg_ok = [x for x in regression if x in passed]
 for c, i in ftp: print(f"  {'PASS' if (c, i) in passed else 'FAIL'} F2P {c}::{i}")
@@ -52,7 +52,7 @@ for c, i in regression: print(f"  {'PASS' if (c, i) in passed else 'FAIL'} REG {
 # Public suite green is a gate, not a scoring item: any regression -> 0.
 # Regression nets are a floor: dropping the guard caps reward below 1.0.
 if fails_public:
-    print(f"  GATE FAIL public suite has {fails_public} failure(s) -> reward 0")
+    print(f"  GATE FAIL public suite has {fails_public} failure(s)/error(s) -> reward 0")
     reward = 0.0
 else:
     print("  GATE PASS public suite has no failures")
