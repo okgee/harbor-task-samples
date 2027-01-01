@@ -2,14 +2,14 @@
 
 ## What this is
 
-A single **Visual Coding** task package (browser game, grid snake, medium-plus): original brief → input assets → reference build → rubric.
+A single **Visual Coding** task package (browser game, grid snake, expert tier as ordered): original brief → input assets → reference build → rubric.
 Authored for the ClawHunt B1 Visual Coding series, problem **#10040** (贪吃蛇·专家·#01040). It is not a copy of any other bid or delivery by this author: the six-food table, combo / speed-ramp semantics, three obstacle layouts, respawn rule and verifier were designed for this task.
 
 ## Original brief
 
 `brief.md` is written as a realistic client commission (publisher of casual web games, "arcade collection" page) with **two revision rounds** recorded in §4. The brief deliberately describes **only what a player or QA can observe** (phenomena: "the head catching the departing tail is not a collision", "exactly 8 cells in the first second", "respawn where there is no hedge") and leaves the implementation to the solver. The difficulty comes from boundary conditions and floating-point timing — a fixed-step tick accumulator, a turn queue whose reversal check is relative to the queued direction, tail-cell safety that depends on growth, a combo window in seconds, respawn length taken from the length at death, a respawn row that must be wall-free — not from length.
 
-An earlier draft of the instruction spelled out each of those implementation details; in a 9-run frontier-model pass every valid run scored 1.0 (see `attempts-v1-baseline/README.md`). The instruction and starter comments were then reduced to the observable rules above, and the verifier was left unchanged. The post-revision pass is recorded in `attempts/README.md`: it first surfaced two failures (checkpoint 08 length off by one, checkpoint 15 respawn not yet applied), both of which turned out to be **specification ambiguity, not capability gaps** — the order of eat vs. growth within a tick, and whether the snake moves to the respawn row immediately or after the 1 s pause. R13 was reworded to fix the latter and checkpoint 08 now accepts both legal eat-timing orders; after that every valid run scored 1.0 again. The package is therefore labelled **medium**, and the FMA table is published so the buyer can judge the tier.
+An earlier draft of the instruction spelled out each of those implementation details; in a 9-run frontier-model pass every valid run scored 1.0 (see `attempts-v1-baseline/README.md`). The instruction and starter comments were then reduced to the observable rules above, and the verifier was left unchanged. The post-revision pass is recorded in `attempts/README.md`: it first surfaced two failures (checkpoint 08 length off by one, checkpoint 15 respawn not yet applied), both of which turned out to be **specification ambiguity, not capability gaps** — the order of eat vs. growth within a tick, and whether the snake moves to the respawn row immediately or after the 1 s pause. R13 was reworded to fix the latter and checkpoint 08 now accepts both legal eat-timing orders; after that every valid run scored 1.0 again. The `difficulty` field stays **hard** because that is the tier the buyer ordered; the FMA table is published so the buyer can judge the fit.
 
 ## Input material
 

@@ -6,7 +6,7 @@ name = "clawhunt/garden-snake"
 [metadata]
 author_name = "Zhengshou Zhou"
 author_email = "admin@aipayminder.com"
-difficulty = "medium"
+difficulty = "hard"
 category = "browser-game"
 tags = ["canvas-2d", "browser-game", "snake", "grid-movement", "fixed-step-simulation", "direction-queue", "food-table", "combo-multiplier", "speed-ramp", "wrap-around", "respawn", "seeded-determinism", "runtime-state-interface", "playwright"]
 
