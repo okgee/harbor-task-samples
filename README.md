@@ -13,6 +13,7 @@ so a headless Chromium (Playwright) can assert on plain JSON instead of pixels. 
 | `threejs-dungeon-run` | hard / browser-game | **16** 项，PASS / 总项 = reward | **1.0** | 0.25 | glm-5.4 **3/3** · glm-5.3 **3/3** · glm-4.7 **2/3** |
 | `threejs-block-stacker` | easy / web-3d | **9** 项，PASS / 总项 = reward | **1.0** | 0 | glm-5.4 **3/3** · glm-5.3 **3/3** · glm-4.7 **3/3** |
 | `threejs-room-layout` | medium / web-3d | **12** 项，PASS / 总项 = reward | **1.0** | 0.167 | glm-5.4 **3/3** · glm-5.3 **2/3** · glm-4.7 **1/3** |
+| `orchard-lines` | medium / browser-game (Canvas 2D match-3) | **18** 项，PASS / 总项 = reward | **1.0** | 0 | glm-5.4 **3/3** · glm-5.3 **1/3** · glm-4.7 **3/3** |
 
 `container-results.json` in this repo is the raw artifact from that CI run (`tasks.<name>.oracle` / `.nop`).
 
@@ -22,6 +23,7 @@ so a headless Chromium (Playwright) can assert on plain JSON instead of pixels. 
 threejs-dungeon-run
 threejs-block-stacker
 threejs-room-layout
+orchard-lines             # Canvas 2D match-3 (no three.js); oracle/NOP/model numbers measured locally, see its README
 container-results.json   # CI artifact: oracle / nop per task
 README.md
 ```
@@ -38,6 +40,10 @@ Two pure-Python tasks in the SWE-bench shape: a small authored library, a public
 Reproduce any row locally with `python tests/local_harness.py` from the task folder (Python ≥ 3.10, pytest 8.x). The hidden module is included so the split is auditable: on the shipped code exactly the fail-to-pass cases fail and exactly the regression nets pass.
 
 `attempts/README.md` in each folder is the filled model try-out log (glm-5.4 / glm-5.3 / glm-4.7 × 3 attempts; each row is one `_core.py` produced under a two-turn locate-then-edit protocol and scored by the harness rules). Both one-line bug-fix tasks saturate across models (18/18 = 1.0 — the form rewards finding the line); their discrimination evidence is the four harness scenarios above.
+
+## Canvas 2D match-3 sample (`orchard-lines`)
+
+A complete "Visual Coding" task in the same shape: an original client brief with numbered rules (R1–R18) and two revision rounds, code-generated reference tile sketches (`assets/`, CC0, `tools/gen_assets.py --check` reproduces every SHA-256), a runnable reference build (`app/`, open `index.html` from `file://`), a starter whose `engine.js` leaves six functions as TODOs, a reference solve, and an 18-checkpoint Playwright verifier. The verifier re-implements the match-3 rules in Python so the grading never trusts the solver's own `findMatches`; a starter that returns an empty board fails closed with reward 0. Numbers (oracle 1.0 / NOP 0 / invariants 22/22 / glm-5.4 3/3 · glm-5.3 1/3 · glm-4.7 3/3) were measured on the author's machine with the commands in `orchard-lines/README.md`; raw model responses are kept under `orchard-lines/attempts/`.
 
 ## License
 

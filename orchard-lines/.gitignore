@@ -1,0 +1,3 @@
+tests/_logs/
+__pycache__/
+*.pyc

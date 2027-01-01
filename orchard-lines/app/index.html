@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orchard Lines — match-3</title>
+<style>
+  :root { --wood: #6b4423; --paper: #fff7e6; --ink: #2b2b2b; --accent: #ffd400; }
+  html, body { margin: 0; background: #e9dcc3; color: var(--ink); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .wrap { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 18px; min-height: 100vh; box-sizing: border-box; }
+  h1 { margin: 0; font-size: 26px; letter-spacing: 0.5px; color: var(--wood); }
+  #hud { display: flex; gap: 18px; padding: 8px 16px; background: var(--paper); border: 2px solid var(--wood); border-radius: 10px; font-size: 15px; }
+  #hud b { font-size: 18px; color: var(--wood); }
+  canvas { display: block; border-radius: 14px; box-shadow: 0 6px 18px rgba(60, 40, 10, 0.25); touch-action: none; cursor: pointer; }
+  .help { font-size: 13px; color: #5a4a35; text-align: center; max-width: 560px; }
+  canvas:focus { outline: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Orchard Lines</h1>
+  <div id="hud" aria-live="polite"></div>
+  <canvas id="board" tabindex="0" aria-label="Orchard Lines board, 8 by 8"></canvas>
+  <p class="help">Swap two neighbouring fruits (click / tap, or arrows + Space) to line up three or more of a kind.
+    Chains multiply the score. Reach the target before the moves run out. Press <b>R</b> to replay a level.
+    Idle for 5 seconds and a hint lights up.</p>
+</div>
+<script src="engine.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

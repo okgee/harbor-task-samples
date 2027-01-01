@@ -1,0 +1,20 @@
+PASS  1 interface contract: status playing, level 1, score 0, 12 moves, board 8x8, no page errors  [status=playing moves=12]
+PASS  2 initial board has no matches and at least one legal move (R2, R11)  [legalMoves=25]
+PASS  3 same seed => same board after reload (determinism)
+PASS  4 real mouse: click-select + click-swap resolves a legal pair  [moves=11 score=3540]
+FAIL  5 a no-match swap is reverted and costs no move (R4)
+FAIL  6 a matching swap gains >= 180 and a multiple of 60 (R6)  [gained=None]
+FAIL  7 matching swap consumes exactly one move (R12)  [11 -> 11]
+PASS  8 chain multiplier table 1,2,3,4,4,4 (R7)  [[1, 2, 3, 4, 4, 4]]
+FAIL  9 cascades resolve with chain >= 2 and the chain multiplier applied (R8)  [chain=None gained=None]
+FAIL  10 after swaps the board is still full with valid kinds (gravity + refill, R5)
+FAIL  11 no hint at 4 s, hint present at 5.5 s idle (R14)  [h0=None h1=None]
+FAIL  12 hint points at a swap that produces a match
+FAIL  13 a swap clears the hint and resets idle  [no hint]
+PASS  14 level ends in clear or fail and the rule holds (clear iff score >= target) (R15/R16)  [status=clear score=3540 target=1200]
+PASS  15 swap after the level ended is refused
+PASS  16 end-of-level overlay is painted over the board (V4)  [rgb=[78, 41, 35]]
+PASS  17 restart restores level start (score 0, full moves, same board as the first deal)
+PASS  18 six fruit kinds render as six distinct fill colours (V1)  [6 distinct: [(245, 197, 66), (79, 123, 222), (154, 91, 214), (242, 145, 90), (229, 72, 77), (124, 194, 67)]]
+
+10/18 checkpoints passed  reward=0.556

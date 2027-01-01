@@ -1,0 +1,15 @@
+{
+  "name": "orchard-lines",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Orchard Lines — an 8x8 swap-to-match-3 browser puzzle (Canvas 2D) with a deterministic core. Reference build, Harbor-format starter, Playwright verifier and rubric for a Visual Coding task.",
+  "license": "Apache-2.0",
+  "scripts": {
+    "test": "node tests/test-invariants.cjs",
+    "test:starter": "node tests/test-invariants.cjs",
+    "test:browser": "python tests/test_browser.py",
+    "test:oracle": "python tests/test_browser.py",
+    "assets": "python tools/gen_assets.py",
+    "assets:check": "python tools/gen_assets.py --check"
+  }
+}
