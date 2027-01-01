@@ -1,0 +1,46 @@
+ own generator byte for byte (walls, exit, keys, doors, hammer, crack)
+PASS 02b gate: items and exit positions match
+PASS 03 gate: hint -> hammer 2 cells away; one move lands on (2,1) after 8 ticks, steps 1, tick 8
+PASS 04 easy maze matches the verifier's generator (9x9, exit [7, 1])
+PASS 04 hard maze matches the verifier's generator (17x17, exit [9, 9])
+PASS 05 hard: exactly 2 cracks at the expected cells; 2 hammers, 3 keys, 3 doors on the grid
+PASS 06 determinism of the build: two loads of normal give the identical grid and exit
+PASS 07 wall: rejected 'wall' at press time, no tick, no move, rejected+1
+PASS 08 bad dir (name / number out of range) -> 'bad-dir'
+PASS 09 moving: a second move while a move is in progress -> 'moving'
+PASS 10 move takes exactly 8 ticks: position unchanged through tick 7, lands on tick 8, steps 1
+PASS 11 step(dt) rounds to whole ticks (0.5 s -> 30 ticks)
+PASS 12 locked door without the key -> 'locked', nothing changes
+PASS 13 cracked wall without a hammer -> 'cracked'
+PASS 14 before start: move -> 'not-playing', step advances nothing
+PASS 15 key pick-up: keys.a true, key removed from the grid, picks 1, cell is floor
+PASS 16 a key already held is not picked up again (stays on the floor, picks unchanged)
+FAIL 17 door A with key a: opens 'A', key consumed, door cell -> floor, opens 1 (at commit, before any tick)  {"r": {"ok": true, "opens": "A"}, "keys": {"a": false, "b": false, "c": false, "d": false}, "cell": "A"}
+FAIL 18 after the open the player stands on the former door cell  [3, 8]
+FAIL 19 hammer breaks a crack: hammers 0, broken 1, lantern 4 -> 3, crack -> floor at commit  {"r": {"ok": true, "breaks": true}, "hammers": 0, "broken": 1, "lantern": 3}
+FAIL 20 the broken cell is now plain floor and the player stands on it
+PASS 21 lantern never drops below 2 (a third break keeps it at 2)
+PASS 22 reaching the exit -> 'won' when the move lands, energy kept, steps counted, moving cleared
+PASS 23 energy drains 1 per 24 walking ticks: 3 cells -> 59, walkTicks 24
+PASS 24 6 cells -> 58
+PASS 25 rejected moves and idle ticks do not drain energy (still 58 after a wall bump + 3 s idle)
+PASS 27 energy 1 with 23 walking ticks done: through tick 7 of the 3rd move the game is still playing (energy 1)
+PASS 28 the 24th walking tick drains to 0 -> 'lost' BEFORE the landing check, energy 0, move cleared, later steps change nothing
+PASS 29 after 'lost': move -> 'not-playing'
+PASS 29 visible: the player's own cell is visible; every visible cell is within Chebyshev distance <= lantern of (1,1); no wall-only cell leaks
+PASS 30 lantern 1: strictly fewer visible cells, all within distance 1
+PASS 31 lantern 8: at least as many visible cells as with 4, all within distance 8, and line-of-sight still hides cells behind walls (far fewer than a (2*8+1)^2 disc)
+PASS 32 visible cells are reported as 'x,y' strings (contract)
+PASS 33 pause freezes: tick / moving unchanged, move -> 'not-playing'; resume advances
+PASS 34 restart -> ready, same level, fresh maze (crack restored, hammers 0), (1,1), energy 60, tick 0
+PASS 35 level select: easy 9x9 seed 11, grid matches
+PASS 36 hint at the start on hard: target 'h' (nearest key / hammer), dir 0..3, len = BFS distance
+PASS 37 hint dir steps into an enterable cell
+PASS 38 holding key a (key cell cleared): hint now targets the next thing, never 'exit' while door B / C still block
+PASS 39 with every key held the hint targets 'exit' and len equals the BFS distance to the exit (doors passable)
+PASS 40 easy is solvable by following the hint: 'won' in 26 steps, 1 key picked, door A opened, energy 52
+PASS 41 determinism: the same 30-action script -> identical state snapshots
+PASS 42 real input: Enter starts, ArrowRight (towards the open cell) is a real move in progress
+PASS 43 pixels: title overlay text, green energy bar, yellow player disc at (1,1), a lit neighbour cell is not background
+PASS 44 pixels: a far cell of the maze (outside the lantern) stays dark
+43/47 checkpoints passed -> reward 0.915
