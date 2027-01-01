@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Garden Duel — card battle</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1b2430; color: #cfd8dc; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  #wrap { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; gap: 6px; }
+  #hud { width: 640px; display: flex; justify-content: space-between; font-size: 13px; letter-spacing: .3px; }
+  #hud b { color: #ffd54f; }
+  canvas { display: block; max-width: 96vw; max-height: 78vh; border: 2px solid #455a64; border-radius: 6px; background: #1b2430; cursor: pointer; }
+  #help { font-size: 12px; color: #90a4ae; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="hud"><span>Garden Duel</span><span id="hud-r"></span></div>
+  <canvas id="game" width="640" height="480"></canvas>
+  <div id="help">Click a card, then a target · click a ready unit, then an enemy · 1-9 play · Esc cancel · Enter end turn · R restart</div>
+</div>
+<script src="engine.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

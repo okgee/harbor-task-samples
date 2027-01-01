@@ -1,0 +1,14 @@
+{
+  "name": "garden-duel",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Garden Duel — deterministic 1v1 card battle (Canvas 2D) with 14 cards, 30-card decks, taunt / charge / on-death, targeted spells, mana ramp, fatigue and a priority AI. Reference build, Harbor-format starter, Playwright verifier and rubric for a Visual Coding task.",
+  "license": "Apache-2.0",
+  "scripts": {
+    "test": "node tests/test-invariants.cjs",
+    "test:oracle": "python tests/test_browser.py --oracle",
+    "test:starter": "python tests/test_browser.py",
+    "assets:check": "python tools/gen_assets.py --check",
+    "oracle:check": "python tools/sync_oracle.py --check"
+  }
+}

@@ -1,0 +1,35 @@
+ cannot attack this turn  {'ok': False, 'error': 'sleeping'}
+PASS 04 next turn: unit awake with 1 attack; mana 2/2; the ai took its turn (ai maxMana 1, ai drew 1 on its turn)  {'unit': {'uid': 10, 'id': 'sprout', 'name': 'Sprout', 'type': 'unit', 'cost': 1, 'atk': 1, 'hp': 2, 'maxHp': 2, 'taunt'
+PASS 07 a unit cannot attack its own side (bad-target)  {'ok': False, 'error': 'bad-target'}
+PASS 05 attacking the enemy hero deals the attacker's attack (ai hp -1)  {'before': 30, 'after': 29, 'r': {'ok': True, 'attacked': 10}}
+PASS 06 a unit attacks once per turn (no-attacks)  {'ok': False, 'error': 'no-attacks'}
+PASS 08 charge: bumblebee attacks on the turn it is played (ai hp -3)  {'unit': {'uid': 1, 'id': 'bumblebee', 'name': 'Bumblebee', 'type': 'unit', 'cost': 2, 'atk': 3, 'hp': 1, 'maxHp': 1, 't
+PASS 09 simultaneous combat: thornling 3 -> 2, sprout 2 -> 0 dies, hero untouched  {'th': {'uid': 13, 'id': 'thornling', 'name': 'Thornling', 'type': 'unit', 'cost': 2, 'atk': 2, 'hp': 2, 'maxHp': 3, 'ta
+PASS 10 taunt: a hero attack is refused while a taunt unit is up  {'ok': False, 'error': 'taunt'}
+PASS 11 taunt: a non-taunt unit cannot be attacked  {'ok': False, 'error': 'taunt'}
+PASS 12 attacking the taunt itself is allowed: guardian 5 -> 2, the attacking bumblebee (1 hp) dies to its 2 attack  {'gd': {'uid': 15, 'id': 'hedge-guardian', 'name': 'Hedge Guardian', 'type': 'unit', 'cost': 3, 'atk': 2, 'hp': 2, 'maxH
+PASS 13 board limit 5: with 5 units up a sixth unit is refused (board-full)  {'board': 5, 'r': {'ok': False, 'error': 'board-full'}}
+PASS 14 a card that costs more than the mana left -> no-mana  {'ok': False, 'error': 'no-mana'}
+PASS 15 a uid that is not in hand -> not-in-hand  {'ok': False, 'error': 'not-in-hand'}
+PASS 16 a damage spell without a target -> need-target  {'ok': False, 'error': 'need-target'}
+PASS 17 lightning (4) kills thornling (3 hp) and costs 3 mana  {'r': {'ok': True, 'played': 11}, 'mana': [10, 7]}
+PASS 18 spark (2) on the enemy hero  {'hp': [30, 28]}
+PASS 19 a heal spell cannot target the enemy (bad-target)  {'ok': False, 'error': 'bad-target'}
+PASS 20 dew heals the hero 20 -> 24  {'hp': 24}
+PASS 21 fertilizer +2/+2 on a friendly unit (1/2 -> 3/4)  {'uid': 17, 'id': 'sprout', 'name': 'Sprout', 'type': 'unit', 'cost': 1, 'atk': 3, 'hp': 4, 'maxHp': 4, 'taunt': False, 
+PASS 22 fertilizer cannot target a hero (bad-target)  {'ok': False, 'error': 'bad-target'}
+PASS 23 a draw spell refuses a unit target (bad-target)  {'ok': False, 'error': 'bad-target'}
+PASS 24 prune: play 1 draw 1 (hand unchanged, deck -1)  {'hand': [3, 3], 'deck': [25, 24]}
+PASS 25 harvest: play 1 draw 2 (hand +1, deck -2)  {'hand': [3, 4], 'deck': [24, 22]}
+PASS 26 seed-pod dies -> onDeath: 2 damage to every player unit (sprout dies at 0, thornling 3 -> 1); ai wisp-mother untouched  {'types': ['damage', 'death', 'onDeath', 'damage', 'damage', 'death'], 'pb': [{'uid': 13, 'id': 'thornling', 'name': 'Th
+PASS 27 wisp-mother dies -> onDeath: the ai draws 1  {'aiHand': [4, 5]}
+PASS 28 rose-knight (4 hp) survives spark at 2, dies to lightning -> onDeath deals 2 to the player hero  {'survived': 2, 'php': [30, 28]}
+PASS 29 lethal: status won; an end-turn after the game is refused (game-over)  {'status': 'won', 'rr': {'ok': False, 'error': 'game-over'}}
+PASS 30 hand limit 10: extra cards are burned (hand stays 10, burn events logged)  {'hand': 10, 'burns': 3}
+PASS 31 fatigue: once the deck is empty each draw costs 1, then 2, 3 ... (escalating)  {'deck0': True, 'fatigue': 2, 'events': [1, 2]}
+PASS 32 determinism: same seed + same actions -> identical state; a different seed differs
+PASS 33 real input: a mouse click on End turn advances the turn; key R restarts to turn 1 with 5 cards  {'turn': [1, 2, 1]}
+PASS 34 pixels: player hero panel green, board felt green, a hand card is drawn (not background)  {'hero': (21, 74, 58), 'felt': (43, 87, 54), 'hand': (46, 93, 52)}
+PASS 35 no page errors during the whole run
+
+35/35 checkpoints passed -> reward 1.0
