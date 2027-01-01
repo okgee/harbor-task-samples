@@ -1,0 +1,25 @@
+PASS 01 start -> playing; 1 s = 8 ticks, head advanced 8 cells
+PASS 02 two quick turns queued: after 4 ticks head is up 1 and left 3
+PASS 03 180° reversal (right while heading left) rejected -> turned false
+PASS 03b opposite-of-queued accepted (down while heading left)
+PASS 04 wrap-around: 24 cells right from c=11 lands on c=11, lives still 3
+PASS 05 apple: +10, combo 1, length 5, apples 1, new apple placed on a free cell
+PASS 06 combo: second apple within 4 s scores 20 (combo x2)
+PASS 07 combo resets after 4 s: third apple scores 10 (combo 1)
+PASS 08 golden apple inside the combo window: +50 x2 = 100, +3 length
+PASS 09 slow: tickRate 4 while active (>4 s left), back to 8 after 5 s
+PASS 10 shrink: length 10 -> 7 (never below 3)
+PASS 11 ghost: passing through own body while active does not kill (lives 3, ghost-pass event, len >= 7)
+PASS 12 life fruit: lives 3 -> 4, +30
+PASS 13 speed ramp: tickRate 8 -> 9 after 5 apples -> 10 after 10 (speedUps 2)
+PASS 14 self collision: death(self), lives 2, respawn after 1 s with length 7
+PASS 16 third death -> over at 0 lives; step after over does not advance time
+PASS 17 pause: time frozen while paused, resumes after
+PASS 18 restart -> ready, lives 3, score 0, length 4, head at spawn
+PASS 19 determinism: same 20 s input script twice -> identical state
+PASS 15 hedges: running into a wall kills (cause wall), lives 2, respawned on a wall-free row with a free cell ahead
+PASS 20 pixels: floor light green, head dark green, wall grey-blue
+PASS 21 real keyboard ArrowUp queues a turn and the heading becomes up on the next tick
+
+22/22 checkpoints passed  reward 1.0
+-> C:\Users\84353\AppData\Local\Temp\tmpd58xvycz\logs

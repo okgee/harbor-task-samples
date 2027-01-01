@@ -1,0 +1,12 @@
+{
+  "name": "garden-snake",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Garden Snake — grid snake on a 24x18 board (Canvas 2D) with 6 food kinds, combo multiplier, speed ramp, ghost / slow effects, 3 layouts and wrap-around. Reference build, Harbor-format starter, Playwright verifier and rubric for a Visual Coding task.",
+  "license": "Apache-2.0",
+  "scripts": {
+    "test": "node tests/test-invariants.cjs",
+    "test:oracle": "python tests/test_browser.py --oracle",
+    "assets:check": "python tools/gen_assets.py --check"
+  }
+}

@@ -1,0 +1,165 @@
+/* Garden Snake — grid snake core on a 24x18 board (STARTER).
+ * Seven functions below are left for you (search for TODO). Everything else — the food tables, the three layouts,
+ * the tick accumulator, the state() contract — is complete and must keep working. brief.md / instruction.md list
+ * the rules R1–R20; the verifier scores 22 checkpoints and fails closed (reward 0) when the snake does not
+ * move 8 cells in the first second after start.
+ *
+ *
+ * World model: the snake is an array of cells [{r, c}], head first. It moves one cell per *snake tick*; the
+ * engine is stepped at a fixed STEP (1/120 s) and accumulates time until one tick (1 / tickRate) has passed.
+ * Every random draw (food kind, food cell) comes from the seeded generator, so the same seed + the same
+ * input script always produces the same state. Turns are queued so that two presses inside one tick both take
+ * effect, while a reversal or a repeat of where the snake is already heading is ignored.
+ *
+ * Exposed as window.SnakeEngine so main.js can drive it (UMD: node tests can require the same file). */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.SnakeEngine = factory();
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+  var COLS = 24, ROWS = 18, CELL = 24, W = 640, H = 480, PAD = 32, TOP = 24, STEP = 1 / 120;
+  var TICK_RATE = 8, TICK_RATE_MAX = 16, SPEED_EVERY = 5;   // base ticks/s, cap, apples per speed-up
+  var START_LEN = 4, START_LIVES = 3, RESPAWN_LEN = 3;
+  var COMBO_WINDOW = 4, COMBO_MAX = 4;
+  var FOOD_LIFE = 8;                                         // special food disappears after 8 s
+
+  // ---- food kinds: points, growth, effect, duration, colour ----
+  var FOODS = {
+    apple:  { name: 'Apple',  pts: 10, grow: 1, effect: null,    dur: 0, color: '#e5484d', weight: 50 },
+    golden: { name: 'Golden', pts: 50, grow: 3, effect: null,    dur: 0, color: '#f5c542', weight: 15 },
+    slow:   { name: 'Slow',   pts: 15, grow: 0, effect: 'slow',   dur: 5, color: '#7cc243', weight: 12 },
+    shrink: { name: 'Shrink', pts: 20, grow: 0, effect: 'shrink', dur: 0, color: '#9a5bd6', weight: 10 },
+    ghost:  { name: 'Ghost',  pts: 25, grow: 0, effect: 'ghost',  dur: 5, color: '#4f7bde', weight: 8 },
+    life:   { name: 'Life',   pts: 30, grow: 0, effect: 'life',   dur: 0, color: '#ff7043', weight: 5 }
+  };
+  var FOOD_ORDER = ['apple', 'golden', 'slow', 'shrink', 'ghost', 'life'];
+
+  // ---- 3 obstacle layouts: strings of 24 chars x 18 rows; '#' = wall, '.' = floor ----
+  var LAYOUTS = [
+    { name: 'Meadow',   rows: [
+      '........................', '........................', '........................', '........................', '........................', '........................',
+      '........................', '........................', '........................', '........................', '........................', '........................',
+      '........................', '........................', '........................', '........................', '........................', '........................'] },
+    { name: 'Hedges',   rows: [
+      '........................', '........................', '........................', '...####..........####...', '...#................#...', '...#................#...',
+      '...........##...........', '...........##...........', '...........##...........', '...........##...........', '...........##...........', '...#................#...',
+      '...#................#...', '...####..........####...', '........................', '........................', '........................', '........................'] },
+    { name: 'Crossing', rows: [
+      '........................', '..##................##..', '..##................##..', '........................', '........................', '..........####..........',
+      '..........####..........', '........................', '......##........##......', '......##........##......', '......##........##......', '........................',
+      '..........####..........', '..........####..........', '........................', '........................', '..##................##..', '..##................##..'] }
+  ];
+
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  function key(r, c) { return r * COLS + c; }
+
+  function createGame(opts) {
+    opts = opts || {};
+    var g = {
+      seed: opts.seed || 20260102, layout: (opts.layout || 1) - 1, time: 0, tick: 0, snakeTick: 0, acc: 0,
+      status: 'ready', lives: START_LIVES, score: 0, apples: 0, speedUps: 0,
+      snake: [], dir: { r: 0, c: 1 }, queue: [], grow: 0,
+      food: null, special: null, effectsOn: { slow: 0, ghost: 0 },
+      combo: 1, lastEat: -99, events: [], rng: mulberry32(opts.seed || 20260102), paused: false, autopilot: false
+    };
+    g.logEvent = function (kind, data) { var row = Object.assign({ t: Math.round(g.time * 1000) / 1000, kind: kind }, data || {}); row.kind = kind; g.events.push(row); if (g.events.length > 200) g.events.shift(); };
+    loadLayout(g); respawn(g); placeFood(g);
+    g.logEvent('start', { layout: LAYOUTS[g.layout].name, seed: g.seed });
+    return g;
+  }
+  function loadLayout(g) { g.walls = {}; LAYOUTS[g.layout].rows.forEach(function (row, r) { for (var c = 0; c < COLS; c++) if (row[c] === '#') g.walls[key(r, c)] = { r: r, c: c }; }); }
+  function freeSpawnRow(g) {
+    // a row where cells c0-3 .. c0+4 are wall-free, nearest to the centre; -1 if none
+    var c0 = Math.floor(COLS / 2) - 1, best = -1, bestD = 1e9;
+    for (var r = 0; r < ROWS; r++) {
+      var okRow = true;
+      for (var c = c0 - 3; c <= c0 + 4; c++) if (g.walls[key(r, c)]) { okRow = false; break; }
+      if (okRow) { var d = Math.abs(r - Math.floor(ROWS / 2)); if (d < bestD) { bestD = d; best = r; } }
+    }
+    return best;
+  }
+  function spawnAt(g, len) {
+    var r = freeSpawnRow(g); if (r < 0) r = 0;
+    var c0 = Math.floor(COLS / 2) - 1; g.snake = [];
+    for (var i = 0; i < len; i++) g.snake.push({ r: r, c: c0 - i });
+    g.dir = { r: 0, c: 1 }; g.queue = []; g.grow = 0; g.effectsOn = { slow: 0, ghost: 0 };
+  }
+  function respawn(g) { spawnAt(g, START_LEN); }
+  function occupied(g) { var s = {}; g.snake.forEach(function (p) { s[key(p.r, p.c)] = 1; }); return s; }
+  function freeCells(g, extra) {
+    var occ = occupied(g), out = [];
+    if (g.food) occ[key(g.food.r, g.food.c)] = 1;
+    if (g.special) occ[key(g.special.r, g.special.c)] = 1;
+    if (extra) extra(g, occ);
+    for (var r = 0; r < ROWS; r++) for (var c = 0; c < COLS; c++) { var k = key(r, c); if (!occ[k] && !g.walls[k]) out.push({ r: r, c: c }); }
+    return out;
+  }
+  function rollFood(g, allowSpecial) {
+    if (!allowSpecial) return 'apple';
+    var total = 0; FOOD_ORDER.forEach(function (k) { total += FOODS[k].weight; });
+    var x = g.rng() * total;
+    for (var i = 0; i < FOOD_ORDER.length; i++) { x -= FOODS[FOOD_ORDER[i]].weight; if (x < 0) return FOOD_ORDER[i]; }
+    return 'apple';
+  }
+  function placeFood(g) {
+    // TODO (R2): put the apple slot on a random free cell (use g.rng() so the same seed gives the same board).
+    // If no special slot is active and g.rng() < 0.35, also roll one with rollFood(g, true) (an 'apple' result
+    // becomes 'golden') and place it on another free cell with expires = time + FOOD_LIFE.
+  }
+  function tickRate(g) { var r = Math.min(TICK_RATE_MAX, TICK_RATE + g.speedUps); if (g.time < g.effectsOn.slow) r *= 0.5; return r; }
+
+  // ---- input ----
+  var DIRS = { up: { r: -1, c: 0 }, down: { r: 1, c: 0 }, left: { r: 0, c: -1 }, right: { r: 0, c: 1 } };
+  function turn(g, name) {
+    // TODO (R3): queue a direction change per R3. Return whether the press was accepted.
+    var d = DIRS[name]; if (!d) return false;
+    return false;
+  }
+  function start(g) { if (g.status === 'ready') { g.status = 'playing'; g.logEvent('start-run'); return true; } return false; }
+  function setPaused(g, on) { if (g.status === 'playing' || g.status === 'ready') { g.paused = !!on; return true; } return false; }
+
+  // ---- one snake tick: move head, eat, collide ----
+  function advance(g) {
+    // TODO (R4–R7): one snake tick per R5–R7.
+    g.snakeTick += 0;
+  }
+  function eat(g, f) {
+    // TODO (R8–R12): apply one food per R8–R12.
+  }
+  function die(g, cause) {
+    // TODO (R13): per R13. spawnAt(g, len) is provided and already picks a clear row.
+  }
+  function step(g, dt) {
+    // TODO (R14): fixed-step clock per R14 / R17. The engine is stepped at STEP = 1/120 s; the snake must
+    // move exactly tickRate(g) cells per second under floating-point accumulation.
+    if (g.status === 'over' || g.paused) return;
+    if (g.status !== 'playing') return;
+  }
+
+  function state(g) {
+    return {
+      time: Math.round(g.time * 1000) / 1000, tick: g.tick, snakeTick: g.snakeTick, status: g.status, paused: g.paused, lives: g.lives, score: g.score,
+      apples: g.apples, speedUps: g.speedUps, tickRate: tickRate(g), combo: g.combo, comboLeft: Math.max(0, Math.round((COMBO_WINDOW - (g.time - g.lastEat)) * 10) / 10),
+      layout: g.layout + 1, layoutName: LAYOUTS[g.layout].name,
+      snake: g.snake.map(function (p) { return { r: p.r, c: p.c }; }), dir: { r: g.dir.r, c: g.dir.c }, queue: g.queue.length, grow: g.grow,
+      food: g.food ? { r: g.food.r, c: g.food.c, kind: g.food.kind } : null,
+      special: g.special ? { r: g.special.r, c: g.special.c, kind: g.special.kind, left: Math.round((g.special.expires - g.time) * 10) / 10 } : null,
+      effectsOn: { slow: Math.max(0, Math.round((g.effectsOn.slow - g.time) * 10) / 10), ghost: Math.max(0, Math.round((g.effectsOn.ghost - g.time) * 10) / 10) },
+      events: g.events.slice(-20)
+    };
+  }
+
+  return {
+    COLS: COLS, ROWS: ROWS, CELL: CELL, W: W, H: H, PAD: PAD, TOP: TOP, STEP: STEP,
+    TICK_RATE: TICK_RATE, TICK_RATE_MAX: TICK_RATE_MAX, SPEED_EVERY: SPEED_EVERY, START_LEN: START_LEN, START_LIVES: START_LIVES, RESPAWN_LEN: RESPAWN_LEN,
+    COMBO_WINDOW: COMBO_WINDOW, COMBO_MAX: COMBO_MAX, FOOD_LIFE: FOOD_LIFE, FOODS: FOODS, FOOD_ORDER: FOOD_ORDER, LAYOUTS: LAYOUTS, DIRS: DIRS,
+    createGame: createGame, turn: turn, start: start, setPaused: setPaused, step: step, state: state, tickRate: tickRate,
+    setAutopilot: function (g, on) { g.autopilot = !!on; }, wallsOf: function (g) { return Object.keys(g.walls).map(Number); },
+    cellCenter: function (r, c) { return { x: PAD + c * CELL + CELL / 2, y: TOP + r * CELL + CELL / 2 }; }
+  };
+});
