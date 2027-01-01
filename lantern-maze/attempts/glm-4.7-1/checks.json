@@ -1,0 +1,3 @@
+PASS 00 page loads with hooks, no console errors, no external URL
+PASS 01 initial: ready, normal seed 23, (1,1), energy 60, lantern 4, no keys / hammers, 13x13
+FAIL-CLOSED: the seeded generator does not produce the expected 13x13 maze: 2 cell(s) differ, expected->got classes ['#%'], first [(4, 1, '%', '#'), (9, 2, '#', '%')]
