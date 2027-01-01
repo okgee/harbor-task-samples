@@ -32,6 +32,10 @@ Each was found by reading a failing engine, confirmed against the brief, and fix
 
 Before the fixes the same nine responses graded glm-5.4 0.929 ×3 (22 / 25 / 28), glm-4.7 0.905 / 0.905 / 0.881 — i.e. three checkpoints were measuring fixture assumptions rather than the brief.
 
+## Container finding after the pass (checkpoint 38)
+
+The first container run (GitHub Actions `ubuntu-latest` + docker, run 53206633155) graded the oracle **0.976**: every checkpoint passed except 38 — the hit-line pixel read `[44, 48, 52]` where the local run saw > 180. Cause: the probe sampled `(x = 0.5 W, y = HIT_Y)` — the 1 px lane-1 / lane-2 divider — and the hit line is only 4 px tall; after the canvas is scaled to `max-height: 82vh` (≈0.92 on the CI viewport) the `int()` rounding of the bounding box can land one row outside the line. Local scaling happened to land inside. Fixed in `tests/test_browser.py`: the line is sampled between the lane-1 and lane-2 receptors (no receptor fill on top) with a 5×5 brightest-pixel probe, and the background sample moved out of the ready-overlay band so `centre != bg` actually tests the overlay. No rule text touched; the starter still scores 0. Rerun 53207417074 (2027-01-01T22:19Z): **oracle 1.0 / NOP 0** in the container.
+
 ## Honest reading
 
 - The task separates on glm-4.7: 0/3, two different real errors (judging after `over`; `set.time` compatibility for the deferred hold penalty) plus one return-shape gap that the brief has since closed.
