@@ -1,0 +1,11 @@
+{
+  "name": "rhythm-pulse",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Rhythm Pulse - 4-lane rhythm game with calibrated judgement windows, holds and combo multiplier (Harbor visual coding task)",
+  "scripts": {
+    "test": "node tests/test-invariants.cjs",
+    "test:starter": "bash tests/test.sh",
+    "oracle:check": "python tools/sync_oracle.py --check"
+  }
+}
