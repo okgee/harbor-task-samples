@@ -87,7 +87,7 @@ def run_case(name: str, transform) -> float:
     hid = subprocess.run([sys.executable, "-m", "pytest", "test/_hidden_test_store.py", "-q", "-p", "no:cacheprovider", "-rA"],
                          cwd=app, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace")
     passed = set(re.findall(r"PASSED \S+?::(\w+)::(\S+)", hid.stdout))
-    fails_public = len(re.findall(r"^FAILED", pub.stdout, re.M))
+    fails_public = len(re.findall(r"^(FAILED|ERROR)\b", pub.stdout, re.M))
     ok = [x for x in FTP if x in passed]
     reg_ok = [x for x in REG if x in passed]
     if fails_public:
