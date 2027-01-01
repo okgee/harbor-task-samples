@@ -1,0 +1,11 @@
+{
+  "name": "lantern-maze",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Lantern Maze - seeded grid maze with keys, doors, hammers, energy and a shrinking lantern (Harbor visual coding task)",
+  "scripts": {
+    "test": "node tests/test-invariants.cjs",
+    "test:starter": "bash tests/test.sh",
+    "oracle:check": "python tools/sync_oracle.py --check"
+  }
+}
