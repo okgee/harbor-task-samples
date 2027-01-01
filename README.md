@@ -15,6 +15,7 @@ so a headless Chromium (Playwright) can assert on plain JSON instead of pixels. 
 | `threejs-room-layout` | medium / web-3d | **12** 项，PASS / 总项 = reward | **1.0** | 0.167 | glm-5.4 **3/3** · glm-5.3 **2/3** · glm-4.7 **1/3** |
 | `orchard-lines` | medium / browser-game (Canvas 2D match-3) | **18** 项，PASS / 总项 = reward | **1.0** | 0 | glm-5.4 **3/3** · glm-5.3 **1/3** · glm-4.7 **3/3** |
 | [ridge-watch](ridge-watch/) | fixed-path tower defense, 16x10 serpentine lane, 4 tower archetypes, 5 enemy types, 12-wave table, upgrade economy | 22 | 1.0 / 0 | glm-5.4 3/3 · glm-5.3 2/3 · glm-4.7 1/3 |
+| [kiln-breaker](kiln-breaker/) | breakout on a 13x8 brick field, 6 brick types (multi-hit / armour / bomb / drop), 6 power-ups with timers, paddle english, speed ramp, engine autopilot | 26 | 1.0 / 0 | glm-5.4 2/3 · glm-5.3 3/3 · glm-4.7 2/3 |
 
 `container-results.json` in this repo is the raw artifact from that CI run (`tasks.<name>.oracle` / `.nop`).
 
@@ -45,6 +46,10 @@ Reproduce any row locally with `python tests/local_harness.py` from the task fol
 ## Canvas 2D match-3 sample (`orchard-lines`)
 
 A complete "Visual Coding" task in the same shape: an original client brief with numbered rules (R1–R18) and two revision rounds, code-generated reference tile sketches (`assets/`, CC0, `tools/gen_assets.py --check` reproduces every SHA-256), a runnable reference build (`app/`, open `index.html` from `file://`), a starter whose `engine.js` leaves six functions as TODOs, a reference solve, and an 18-checkpoint Playwright verifier. The verifier re-implements the match-3 rules in Python so the grading never trusts the solver's own `findMatches`; a starter that returns an empty board fails closed with reward 0. Numbers (oracle 1.0 / NOP 0 / invariants 22/22 / glm-5.4 3/3 · glm-5.3 1/3 · glm-4.7 3/3) were measured on the author's machine with the commands in `orchard-lines/README.md`; raw model responses are kept under `orchard-lines/attempts/`.
+
+## Canvas 2D breakout sample (`kiln-breaker`)
+
+Same shape, expert difficulty: 13x8 brick field, six brick types, six power-ups, a speed ramp every 8 bricks, hit-position paddle english (`-90° + hit × 60°`), sub-stepped ball integration, and an engine-level **autopilot** so the verifier can clear a level in ~30 s (a per-step `evaluate` loop would take 5+ minutes). 26 checkpoints; the verifier recomputes every angle and speed from its own tables. Numbers (oracle 1.0 / NOP 0 / invariants 31/31 / glm-5.4 2/3 · glm-5.3 3/3 · glm-4.7 2/3 — the glm-5.4 miss is an 8° english error on checks 05/06) were measured with the commands in `kiln-breaker/README.md`; raw model responses under `kiln-breaker/attempts/`.
 
 ## License
 

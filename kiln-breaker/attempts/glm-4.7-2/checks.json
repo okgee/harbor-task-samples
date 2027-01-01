@@ -1,0 +1,29 @@
+PASS 01 launch: status playing, ball up at 260 px/s
+PASS 02 same seed -> identical launch vector  (115.19, -233.09)
+Traceback (most recent call last):
+  File "<stdin>", line 187, in <module>
+  File "<stdin>", line 61, in main
+  File "<stdin>", line 27, in step
+  File "C:\Users\84353\AppData\Roaming\Python\Python312\site-packages\playwright\sync_api\_generated.py", line 8518, in evaluate
+    self._sync(
+  File "C:\Users\84353\AppData\Roaming\Python\Python312\site-packages\playwright\_impl\_sync_base.py", line 115, in _sync
+    return task.result()
+           ^^^^^^^^^^^^^
+  File "C:\Users\84353\AppData\Roaming\Python\Python312\site-packages\playwright\_impl\_page.py", line 467, in evaluate
+    return await self._main_frame.evaluate(expression, arg)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\84353\AppData\Roaming\Python\Python312\site-packages\playwright\_impl\_frame.py", line 278, in evaluate
+    await self._channel.send(
+  File "C:\Users\84353\AppData\Roaming\Python\Python312\site-packages\playwright\_impl\_connection.py", line 61, in send
+    return await self._connection.wrap_api_call(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\84353\AppData\Roaming\Python\Python312\site-packages\playwright\_impl\_connection.py", line 528, in wrap_api_call
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+playwright._impl._errors.Error: Page.evaluate: TypeError: Cannot read properties of undefined (reading 'x')
+    at damageBrick (file:///C:/Users/84353/AppData/Local/Temp/tmpeczlyw2c/app/engine.js:233:53)
+    at stepBalls (file:///C:/Users/84353/AppData/Local/Temp/tmpeczlyw2c/app/engine.js:299:11)
+    at Object.step (file:///C:/Users/84353/AppData/Local/Temp/tmpeczlyw2c/app/engine.js:391:24)
+    at window.__step (file:///C:/Users/84353/AppData/Local/Temp/tmpeczlyw2c/app/main.js:126:35)
+    at eval (eval at evaluate (:234:30), <anonymous>:1:23)
+    at UtilityScript.evaluate (<anonymous>:241:19)
+    at UtilityScript.<anonymous> (<anonymous>:1:44)

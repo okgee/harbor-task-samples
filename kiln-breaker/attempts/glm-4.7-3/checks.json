@@ -1,0 +1,28 @@
+PASS 01 launch: status playing, ball up at 260 px/s
+PASS 02 same seed -> identical launch vector  (115.19, -233.09)
+PASS 03 flying speed stays at BALL_SPEED (260) over 2 s (autopilot)  [260.0]
+PASS 04 left wall reflects vx (near the wall vx flips from - to +, ball inside)  (True, 29.88)
+PASS 05 paddle english: centre -> -90° (±3°)  -87.12075751015597
+PASS 06 paddle english: right edge -> about -30° (±3°)  -29.99962592713244
+PASS 07 bricks broken >= 10 and score == sum(pts of broken bricks)  (13, 195, 195)
+PASS 08 a two/three-hit brick is chipped but still alive (hp 2->1 or 3->2/3->1)  [('two', 1), ('two', 1), ('two', 1), ('two', 1), ('two', 1), ('two', 1), ('two', 1)]
+PASS 08b every broken brick's hp is 0 and no negative score
+PASS 09 armour bricks all still alive
+PASS 10 wide: paddle 130 px
+PASS 11 life: lives 3 -> 4
+PASS 12 multiball: 3 balls  3
+PASS 13 slow: all balls at 156 px/s (60 %)  [156.0, 156.0, 156.0]
+PASS 14 effectsOn.wide/slow countdown positive  {'wide': 12, 'slow': 8, 'laser': 0, 'fire': 0}
+PASS 15 wide expires after 12 s -> paddle 80  80
+PASS 16 laser: bolts present after activation (>=2)  4
+PASS 17 fireball breaks a brick without bouncing (vy unchanged sign)
+PASS 18 ball lost -> lives 2, status serve, new stuck ball  (2, 'serve')
+PASS 19 three lost balls -> status over, lives 0
+PASS 20 after over: launch returns 0 launched  {'ok': True, 'launched': 0}
+PASS 21 restart -> serve, lives 3, score 0, 52 bricks
+PASS 22 ?level=3 -> level 3 with 4 armour bricks and status serve  (3, 4)
+PASS 23 speed ramp: bricksBroken >= 8, speedRamps >= 1, speed == 260 + 10*ramps  (8, 1, [270.0], 270)
+PASS 24 pixels: row 4 orange two-hit, row 5 yellow normal, empty rows dark, paddle light  ((242, 145, 90), (245, 197, 66), (27, 36, 48), (154, 165, 177))
+PASS 25 real mouse click launches the ball
+
+26/26 checkpoints passed  reward 1.0  -> C:\Users\84353\AppData\Local\Temp\tmpssjp7kun\logs

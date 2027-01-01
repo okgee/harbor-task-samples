@@ -1,0 +1,7 @@
+{
+ "finish_reason": "stop",
+ "reasoning_tokens": 4223,
+ "completion_tokens": 11260,
+ "prompt_tokens": 7619,
+ "attempts": 1
+}

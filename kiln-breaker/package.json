@@ -1,0 +1,12 @@
+{
+  "name": "kiln-breaker",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Kiln Breaker — breakout on a 13x8 brick field (Canvas 2D) with paddle english, 6 power-ups and 5 layouts. Reference build, Harbor-format starter, Playwright verifier and rubric for a Visual Coding task.",
+  "license": "Apache-2.0",
+  "scripts": {
+    "test": "node tests/test-invariants.cjs",
+    "test:oracle": "python tests/test_browser.py --oracle",
+    "assets:check": "python tools/gen_assets.py --check"
+  }
+}
