@@ -97,9 +97,9 @@
   "b4-im-observability": {
    "oracle": "1.0",
    "nop": "0",
-   "run": "53296214604",
-   "job": "165051529125",
-   "verified_at": "2027-01-02T12:18:02Z",
+   "run": "53300568954",
+   "job": "165065357106",
+   "verified_at": "2027-01-02T12:58:38Z",
    "lint": "harbor 0.32.0 lint --select ALL: 0 findings"
   }
  }
